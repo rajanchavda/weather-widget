@@ -13,6 +13,7 @@ class WeatherManager: ObservableObject {
     @Published var hourlyPrecipitation: [Double] = []
     @Published var cityName: String = "Detecting..."
     @Published var isNight: Bool = false
+    @Published var wind: Wind = .lightBreeze
     @Published var isFetching: Bool = false
     @Published var lastUpdated: Date? = nil
     @Published var hasData: Bool = false
@@ -366,6 +367,7 @@ class WeatherManager: ObservableObject {
             aqiValue = nil
             aqiLabel = ""
             isNight = computeIsNightLocally()
+            wind = .lightBreeze
             errorMessage = "Fetch Failed: \(error.localizedDescription)"
         }
         isFetching = false
@@ -465,6 +467,10 @@ class WeatherManager: ObservableObject {
 
         self.currentTemp = weather.current.temperature_2m
         self.weatherCode = weather.current.weather_code
+        self.wind = Wind(
+            speedKmh: weather.current.wind_speed_10m,
+            directionDegrees: weather.current.wind_direction_10m
+        )
         self.hourlyTemps = window.temps
         self.hourlyCodes = window.codes
         self.hourlyTimes = window.times
@@ -566,7 +572,7 @@ class WeatherManager: ObservableObject {
         let lonStr = String(format: "%.6f", locale: posixLocale, lon)
 
         // forecast_days=2 so late-day requests still have a full 12-hour forward window.
-        let urlString = "https://api.open-meteo.com/v1/forecast?latitude=\(latStr)&longitude=\(lonStr)&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation&forecast_days=2&timezone=auto"
+        let urlString = "https://api.open-meteo.com/v1/forecast?latitude=\(latStr)&longitude=\(lonStr)&current=temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,weather_code,precipitation&forecast_days=2&timezone=auto"
 
         guard let url = URL(string: urlString) else {
             throw URLError(.badURL)

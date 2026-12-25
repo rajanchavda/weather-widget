@@ -69,6 +69,7 @@ A minimalist macOS menu bar weather application that displays real-time weather 
 - `hourlyTimes`: Next 12 hours ISO timestamps
 - `hourlyPrecipitation`: Next 12 hours precipitation (mm)
 - `cityName`: Detected or saved city name
+- `wind`: Wind speed (km/h) and direction, `Wind.lightBreeze` (10 km/h from the west) until known or when missing
 - `isNight`: Night detection from API `is_day` field; local fallback (before 06:00 or from 20:00) only when a fetch fails with no usable data
 - `hasData`, `isFetching`, `errorMessage`: State flags
 - `lastUpdated`: Time of the last successful fetch
@@ -110,16 +111,22 @@ A minimalist macOS menu bar weather application that displays real-time weather 
 #### 3. **OverlayView** (`Sources/Core/Views/OverlayView.swift`)
 - SwiftUI view hierarchy for menu bar visuals
 - Visual layers, bottom to top (everything except the forecast line is inside `if settings.showAurora`):
-  1. **Aurora Background**: Weather-responsive vertical gradient over the top half of the bar (`AuroraBackground`)
+  1. **Aurora Background**: Curtains of light that drift with the wind (`AuroraBackground`, see Aurora Curtains)
   2. **Stars**: Clear, mainly clear and partly cloudy nights (`StarsView`)
   3. **Sky Effects**: Sun by day for codes 0-2 (`SunView`), clouds for codes 1-3 (`CloudView`), fog (`FogView`)
   4. **Precipitation**: Rain with lightning for thunderstorms (`RainView`), snow (`SnowView`)
   5. **Temperature Forecast Line**: 12-hour graph (optional, `TemperatureLineView`)
 - Effective weather code and night flag: hover preview (`settings.isPreviewing`) wins, then the selected aurora style (`settings.manualWeatherCode`, `manualIsNight`), then `WeatherManager`
-- Eco Mode passes a fixed `freezeDate` to every animated view, which then draws a single static frame
+- Eco Mode or the system's Reduce Motion setting (`isStill`) passes a fixed `freezeDate` to every animated view, which then draws a single static frame
 - `OverlayAnimation.frameInterval` (1/30 s) is defined here
-- **Weather changes crossfade**: the aurora is keyed (`.id`) on its color palette and every effect layer uses `OverlayAnimation.weatherTransition`, a 1.5 s opacity crossfade (`weatherCrossfadeDuration`). Rain and snow are keyed on their intensity, sun and fog on a fixed id, and clouds on code plus night, so a layer is only replaced when it actually looks different
+- **Weather changes** (`Sources/Core/Utils/WeatherFront.swift`): `body` hands the current `AuroraScene` to `WeatherFront.update`, which picks a `WeatherChange`. New weather sweeps across in 3 s from the windward side, color first and effects 0.18 of the bar behind; hover previews sweep in 1 s. A 1.5 s fade is used for nightfall, still frames, and any change before the first data or within 10 s of the overlay appearing (launch, wake). Effect layers use `.transition(.weatherChange(front))`, which reads the change while it runs; do not attach an animation to it, the timing comes from `.animation(_:value: scene)`. Rain and snow are keyed on their intensity, sun and fog on a fixed id, and clouds on code plus night, so a layer is only replaced when it actually looks different
 - **Particle build-up**: `RainView` and `SnowView` record when they appeared and ramp in through `OverlayAnimation.particleRampOpacity(index:count:elapsed:)`. Particles join one after another over `particleRampDuration` (4 s), each fading in over `particleFadeInDuration` (1 s). A frozen Eco Mode frame shows full strength
+
+**Aurora Curtains** (`AuroraCurtain.swift`, `AuroraPalette.swift`, `Wind.swift`):
+- `AuroraCurtain.render` draws three folds into a small premultiplied RGBA image (one column per 4pt, 18 rows) that `AuroraBackground` stretches across the bar with high interpolation. No shader, because SwiftUI shaders need macOS 14
+- `CurtainMotion` accumulates the drift, so a wind change eases in (2 s) and never makes the folds jump. Strength tops out at 60 km/h. West wind pushes right, east wind left; due north and south count as right
+- `AuroraPalette.maxOpacity` caps each palette so menu bar text keeps 4.5:1 contrast on the reference light and dark wallpapers in `AuroraPaletteTests`
+- Rain and snow do not follow the wind direction
 
 **Rain Animation System** (`Sources/Core/Views/RainView.swift`, `RainView.RainIntensity`):
 
@@ -167,7 +174,7 @@ A minimalist macOS menu bar weather application that displays real-time weather 
 
 | Code Range | Weather Type | Visual Treatment |
 |------------|-------------|------------------|
-| 0-1 | Clear | Day: light Golden/Cream aurora, Sun emoji, animated sun<br>Night: Indigo/Purple aurora, Moon emoji, Twinkling stars<br>Code 1 (mainly clear) adds 2 faint clouds |
+| 0-1 | Clear | Day: light Golden/Cream aurora, Sun emoji, animated sun<br>Night: Teal/Violet aurora, Moon emoji, Twinkling stars<br>Code 1 (mainly clear) adds 2 faint clouds |
 | 2-3 | Cloudy | Gray/Blue aurora, Cloud emoji. Code 2: sun (day) or stars (night) behind 3 clouds. Code 3: 6 grayer clouds, no sun or stars. Clouds are dim and cool at night |
 | 45, 48 | Fog | Day: warm White/Gray aurora; Night: dark Blue aurora; Fog emoji, drifting fog wisps |
 | 51-55 | Drizzle | Blue/Purple aurora, Rain emoji, Drizzle animation (5 drops, slow, gated on precipitation) |
@@ -178,7 +185,7 @@ A minimalist macOS menu bar weather application that displays real-time weather 
 | 95-99 | Thunderstorm | Dark purple aurora, Thunderstorm emoji, Heavy rain animation (40 drops, 3-layer depth) + Lightning flashes, both gated on precipitation |
 | Other | Unknown | Blue aurora, 🌤️ emoji, no animation |
 
-Sources of truth: `getAuroraColors()` in `Sources/Core/Utils/ColorHelpers.swift` (aurora), `getWeatherEmoji()` and `getWeatherDescription()` in `MenuBarManager.swift` (emoji and condition text), `OverlayView.swift` (which view is shown).
+Sources of truth: `AuroraPalette.forWeather` in `Sources/Core/Utils/AuroraPalette.swift` (aurora), `getWeatherEmoji()` and `getWeatherDescription()` in `MenuBarManager.swift` (emoji and condition text), `OverlayView.swift` (which view is shown).
 
 ## Window Management
 
@@ -358,24 +365,28 @@ log stream --level debug --predicate 'subsystem == "com.weatheroverlay.WeatherOv
 
 ### Test Suite
 - **Framework**: XCTest via Swift Package Manager (`swift test`)
-- **Total Tests**: 290
-- **Coverage**: Not measured (no coverage tooling in the repo). Tests exist for WeatherManager, MenuBarManager, UpdateManager, NotificationManager, OverlaySettings, Models, ColorHelpers, and parts of AppDelegate. The SwiftUI views are not rendered in tests; only `RainView.RainIntensity` and the frame-rate constant, the particle ramp, `CloudView.CloudCover` and `SnowView.SnowIntensity` are checked
+- **Total Tests**: 315
+- **Coverage**: Not measured (no coverage tooling in the repo). Tests exist for WeatherManager, WeatherFront, the aurora curtains and palettes, MenuBarManager, UpdateManager, NotificationManager, OverlaySettings, Models, ColorHelpers, and parts of AppDelegate. The SwiftUI views are not rendered in tests; only `RainView.RainIntensity` and the frame-rate constant, the particle ramp, `CloudView.CloudCover` and `SnowView.SnowIntensity` are checked
 
 ### Test Files
 | File | Tests | What It Covers |
 |------|-------|----------------|
 | `AppDelegateTests.swift` | 26 | Aurora-style hover preview through `NSMenuDelegate`, Eco Mode toggle flags and brightness save/restore, nested menu checkmarks, change-sink debounce (`observeChanges`), overlay window reuse/creation/cleanup on Space sync, 30 fps cap, persistence of manual vs. automatic Eco Mode, Reset to Defaults |
+| `AuroraCurtainTests.swift` | 9 | Curtain image size, valid premultiplied pixels, opacity limit, fade at the bottom, drift direction and speed, eased wind changes, still frames |
+| `AuroraPaletteTests.swift` | 3 | Palette per WMO code, menu bar text contrast, mixing |
 | `CloudCoverTests.swift` | 4 | `CloudView.CloudCover` code mapping, cloud count per level, overcast and night tints |
-| `ColorHelpersTests.swift` | 24 | Temperature color boundaries, aurora colors (all WMO categories, day/night) |
+| `ColorHelpersTests.swift` | 15 | Temperature color boundaries |
 | `MenuBarManagerTests.swift` | 76 | Status item text (all emoji types), °C/°F formatting and rounding, error/no-data states, update-ready indicator, display modes, location row including the stale "last updated" note, info rows drawn as full-color views, precipitation outlook (dry, starts, eases, all window, snow, row visibility), `showUpdateInProgress()`, Eco Mode leaf and menu item, AQI display and toggle item, About item, Locations submenu, aurora submenu delegate, layout checkmark sync |
-| `ModelsTests.swift` | 19 | JSON decoding for all API types (incl. AQI, Geocoding), SavedLocation Codable round-trip, equality and persistence, AQICategory |
+| `ModelsTests.swift` | 21 | JSON decoding for all API types (incl. AQI, Geocoding), SavedLocation Codable round-trip, equality and persistence, AQICategory |
 | `NotificationManagerTests.swift` | 18 | Alert classification per WMO code (freezing rain before rain, precipitation gate), onset-only alerts, look-ahead window, cooldown, freezing temperature in the selected unit, suppression (stale data, alerts off, no data), city switch |
-| `OverlayAnimationTests.swift` | 6 | Particle ramp opacity (first particle, staggered joins, full strength after the ramp, frozen frame, empty effect), ramp and crossfade durations |
+| `OverlayAnimationTests.swift` | 6 | Particle ramp opacity (first particle, staggered joins, full strength after the ramp, frozen frame, empty effect), ramp durations |
 | `OverlaySettingsTests.swift` | 32 | Defaults, mutations, objectWillChange emission, enum coverage, display mode, eco mode, AQI toggle, UserDefaults persistence (round trip, invalid values, Eco Mode rules, in-memory mode) |
 | `RainIntensityTests.swift` | 4 | `dropCount`, `baseSpeed`, `baseHeight`, `windSway`, `isThunderstorm` for drizzle, light, medium, heavy |
 | `SnowIntensityTests.swift` | 4 | `SnowView.SnowIntensity` code mapping and `flakeCount`, `baseSpeed`, `windDrift`, `frostHeight` for light, moderate, heavy |
 | `UpdateManagerTests.swift` | 11 | GitHub release JSON parsing, version comparison, background check inside/outside an app bundle and on network error, result handling (flag the menu without installing) |
-| `WeatherManagerTests.swift` | 66 | Initial state, success fetch, failed refresh keeps last good data as stale (age limit, location switch, recovery), network error, saved location overrides geo, searchCities (top five, display names), night detection, stale response discard, saved locations (add/switch/remove/persist), `activeLocation`, legacy manual-location migration, AQI fetch, precipitation, geo-IP cache (lifetime, invalidation, fallback, resume, races) |
+| `WeatherFrontTests.swift` | 15 | Sweep coverage and direction, effects trailing the color, when to sweep or fade, interrupted changes |
+| `WeatherManagerTests.swift` | 67 | Initial state, success fetch, failed refresh keeps last good data as stale (age limit, location switch, recovery), network error, saved location overrides geo, searchCities (top five, display names), night detection, stale response discard, saved locations (add/switch/remove/persist), `activeLocation`, legacy manual-location migration, AQI fetch, precipitation, geo-IP cache (lifetime, invalidation, fallback, resume, races), wind |
+| `WindTests.swift` | 4 | Push direction, strength, missing readings |
 
 ### Test Helpers
 - **URLProtocolMock** — Custom URLProtocol subclass that intercepts all URL requests for deterministic mocking without modifying production code; supports per-URL delayed responses
@@ -411,7 +422,8 @@ WeatherOverlay/
 │       │   └── UpdateManager.swift  # GitHub release + Homebrew upgrade + relaunch
 │       ├── Weather/
 │       │   ├── WeatherManager.swift # Weather fetching + state management
-│       │   └── Models.swift         # API response types, SavedLocation, AQICategory
+│       │   ├── Models.swift         # API response types, SavedLocation, AQICategory
+│       │   └── Wind.swift           # Wind speed and direction
 │       ├── Settings/
 │       │   └── OverlaySettings.swift # ObservableObject user preferences
 │       ├── Views/
@@ -423,14 +435,20 @@ WeatherOverlay/
 │       │   ├── SunView.swift
 │       │   ├── CloudView.swift
 │       │   ├── FogView.swift
-│       │   └── TemperatureLineView.swift
+│       │   ├── TemperatureLineView.swift
+│       │   └── WeatherChangeTransition.swift # Sweep or fade for effect layers
 │       └── Utils/
-│           ├── ColorHelpers.swift # Temperature + aurora color functions
+│           ├── AuroraCurtain.swift # Curtain image + CurtainMotion
+│           ├── AuroraPalette.swift # Aurora colors per weather code
+│           ├── ColorHelpers.swift # Temperature color function
 │           ├── Log.swift          # os.Logger instances (unified logging)
-│           └── NotificationManager.swift # Weather alert notifications
+│           ├── NotificationManager.swift # Weather alert notifications
+│           └── WeatherFront.swift # AuroraScene, WeatherChange, WeatherFront
 └── Tests/
     └── WeatherOverlayTests/
         ├── AppDelegateTests.swift
+        ├── AuroraCurtainTests.swift
+        ├── AuroraPaletteTests.swift
         ├── CloudCoverTests.swift
         ├── ColorHelpersTests.swift
         ├── MenuBarManagerTests.swift
@@ -441,13 +459,15 @@ WeatherOverlay/
         ├── RainIntensityTests.swift
         ├── SnowIntensityTests.swift
         ├── UpdateManagerTests.swift
+        ├── WeatherFrontTests.swift
         ├── WeatherManagerTests.swift
+        ├── WindTests.swift
         └── Helpers/
             └── URLProtocolMock.swift
 ```
 
 ---
 
-**Last Updated**: 2026-10-24  
+**Last Updated**: 2026-12-25  
 **Project Version**: 2.6.0 (latest release tag `v2.6.0`)  
 

@@ -64,6 +64,8 @@ struct WeatherResponse: Codable {
         let temperature_2m: Double
         let weather_code: Int
         let is_day: Int
+        let wind_speed_10m: Double?
+        let wind_direction_10m: Double?
     }
 
     struct HourlyWeather: Codable {

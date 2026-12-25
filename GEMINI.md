@@ -1,12 +1,12 @@
 # Weather Menu Bar Overlay - AI Context
 
 ## Quick Project Summary
-macOS menu bar weather app with real-time weather visualization using atmospheric aurora gradients, cinematic animated weather effects (sun, clouds, fog, rain with 3-layer depth + lightning, snow, twinkling stars), and optional temperature forecast line. Built with SwiftUI + Canvas GPU rendering, runs as a background accessory app.
+macOS menu bar weather app with real-time weather visualization using drifting aurora curtains, cinematic animated weather effects (sun, clouds, fog, rain with 3-layer depth + lightning, snow, twinkling stars), and optional temperature forecast line. Built with SwiftUI + Canvas GPU rendering, runs as a background accessory app.
 
 ## What This Project Does
 1. Fetches weather and air-quality data from Open-Meteo, for a saved city or, by default, a location found by IP-based geolocation
 2. Displays current temperature and weather emoji (☀️/🌙 day/night) in macOS menu bar
-3. Overlays atmospheric gradient effects across the menu bar based on weather conditions
+3. Overlays drifting aurora curtains across the menu bar based on weather conditions
 4. Renders cinematic animated weather effects (sun, clouds, fog, rain with depth + lightning, snow, stars)
 5. Auto-refreshes weather every 5 minutes
 6. Sends notifications for weather approaching in the next two hours
@@ -82,10 +82,15 @@ The geo-IP cache is invalidated by a network path change, by `resume()` and by `
 **Purpose**: ObservableObject with WeatherUnit, AuroraStyle, StatusBarDisplayMode enums, UserDefaults persistence (`WeatherOverlay.settings.<name>` keys)
 
 ### `Sources/Core/Views/OverlayView.swift` - Composition Root (~140 lines)
-**Purpose**: ZStack dispatching to sub-views based on weather conditions; defines `OverlayAnimation.frameInterval` (30 fps cap)
+**Purpose**: ZStack dispatching to sub-views based on weather conditions; defines `OverlayAnimation.frameInterval` (30 fps cap); hands each scene to `WeatherFront`
 
-### `Sources/Core/Utils/ColorHelpers.swift` - Color Functions (~53 lines)
-**Purpose**: getTemperatureColor(), getAuroraColors() — centralized color logic
+### `Sources/Core/Utils/ColorHelpers.swift` - Color Functions (~16 lines)
+**Purpose**: getTemperatureColor()
+
+### Aurora (Sources/Core/Utils/)
+- `AuroraPalette.swift` — curtain colors per weather code, with an opacity limit that keeps menu bar text readable
+- `AuroraCurtain.swift` — renders the curtains into a small RGBA image; `CurtainMotion` eases drift and lean with the wind
+- `WeatherFront.swift` — chooses how new weather arrives (sweep from the windward side, or fade)
 
 ### `Sources/Core/Utils/Log.swift` - Logging (~17 lines)
 **Purpose**: `enum Log` with one `os.Logger` per area (`Log.app`, `Log.weather`, `Log.update`, `Log.notifications`), subsystem `com.weatheroverlay.WeatherOverlay`
@@ -96,7 +101,8 @@ The geo-IP cache is invalidated by a network path change, by `resume()` and by `
 ### Visual Sub-views (Sources/Core/Views/)
 | File | Lines | Purpose |
 |------|-------|---------|
-| `AuroraBackground.swift` | 16 | Weather-responsive vertical gradient over the top half of the bar |
+| `AuroraBackground.swift` | 77 | Stretches the curtain image across the bar at 30 fps |
+| `WeatherChangeTransition.swift` | 59 | Sweeps or fades effect layers with the weather change |
 | `RainView.swift` | 220 | Cinematic 3-layer rain with Canvas GPU rendering, lightning; `RainIntensity` enum |
 | `SnowView.swift` | 167 | Light, moderate or heavy snowfall via Canvas |
 | `StarsView.swift` | 93 | High-density twinkling stars and a shooting star for clear nights |
@@ -108,13 +114,13 @@ The geo-IP cache is invalidated by a network path change, by `resume()` and by `
 **View Hierarchy**:
 ```
 ZStack:
-  ├── Aurora Background (colored gradient based on weather)
+  ├── Aurora Background (drifting curtains, colored by weather)
   ├── Stars (clear night only, deterministic twinkling)
   ├── Sun / Clouds / Fog (clear day, cloudy, fog)
   ├── Weather Animations (rain/snow via TimelineView + Canvas)
   └── Temperature Forecast Line (optional graph)
 ```
-Every animated view is driven by `TimelineView(.animation(minimumInterval: OverlayAnimation.frameInterval))` (30 fps). In Eco Mode it draws one frozen frame instead.
+Every animated view is driven by `TimelineView(.animation(minimumInterval: OverlayAnimation.frameInterval))` (30 fps). In Eco Mode, or with Reduce Motion on, it draws one frozen frame instead.
 
 **Rain Animation Technical Details**:
 - **3-Layer Depth System**: Near (1.3x speed), Mid (1x speed), Far (0.7x speed)
@@ -131,7 +137,7 @@ Every animated view is driven by `TimelineView(.animation(minimumInterval: Overl
 
 | Code | Weather | Aurora Colors | Emoji | Animations |
 |------|---------|---------------|-------|------------|
-| 0-1 | Clear | Orange/Yellow (day)<br>Indigo/Purple (night) | ☀️/🌙 | Animated sun by day, twinkling stars at night; code 1 adds 2 faint clouds |
+| 0-1 | Clear | Gold (day)<br>Teal/Violet (night) | ☀️/🌙 | Animated sun by day, twinkling stars at night; code 1 adds 2 faint clouds |
 | 2-3 | Cloudy | Gray/Blue | ☁️ | Code 2: sun or stars behind 3 clouds; code 3: 6 grayer clouds. Dim, cool clouds at night |
 | 45, 48 | Fog | Warm White/Gray (day)<br>Dark Blue (night) | 🌫️ | Drifting fog wisps |
 | 51-55 | Drizzle | Blue/Purple | 🌧️ | Drizzle (5 drops, slow, gated on precipitation) |
@@ -264,7 +270,7 @@ Displays 12-hour temperature forecast as a line graph at the bottom of the menu 
 Swift Package Manager (3 targets):
 - `WeatherOverlayCore` — Library target with all logic (supports `@testable import`)
 - `WeatherOverlay` — Executable target (thin bootstrap entry point)
-- `WeatherOverlayTests` — XCTest suite (290 tests)
+- `WeatherOverlayTests` — XCTest suite (315 tests)
 
 ```swift
 .target(name: "WeatherOverlayCore", path: "Sources/Core")
@@ -398,10 +404,9 @@ Well-named functions/variables are self-documenting. Comments only when non-obvi
 - ZStack composition root
 - Dispatches to sub-views based on weather
 - Precipitation gate for rain, Eco Mode freeze, 30 fps frame interval
-- 1.5 s crossfade on weather changes, and the rain/snow particle build-up ramp (`OverlayAnimation`)
+- 3 s sweep on weather changes (1 s in hover previews, 1.5 s fade at nightfall and after launch or wake), and the rain/snow particle build-up ramp (`OverlayAnimation`)
 
-### `Sources/Core/Utils/ColorHelpers.swift` (~53 lines)
-- Aurora color mapping (getAuroraColors)
+### `Sources/Core/Utils/ColorHelpers.swift` (~16 lines)
 - Temperature color gradient (getTemperatureColor)
 
 ### `Sources/Core/Utils/Log.swift` (~17 lines)
@@ -415,23 +420,25 @@ Well-named functions/variables are self-documenting. Comments only when non-obvi
 - `RainView.swift` (~220 lines) — 3-layer rain with lightning using TimelineView + Canvas
 - `SnowView.swift` (~167 lines) — Snowfall animation in three intensities
 - `StarsView.swift` (~93 lines) — High-density twinkling stars
-- `AuroraBackground.swift` (~16 lines) — Weather-responsive gradient
+- `AuroraBackground.swift` (~77 lines) — Drifting aurora curtains
+- `WeatherChangeTransition.swift` (~59 lines) — Sweep or fade for effect layers
 - `SunView.swift`, `CloudView.swift`, `FogView.swift` (~117, 157, 83 lines) — Animated sun, clouds and fog
 - `TemperatureLineView.swift` (~41 lines) — Temperature forecast graph
 
-### Test Suite (290 tests)
+### Test Suite (315 tests)
 - **`AppDelegateTests.swift` (26)** — Aurora-style hover preview via NSMenuDelegate, Eco Mode toggle flags and brightness restore, nested menu checkmarks, change-sink debounce, overlay window reuse on Space sync, 30 fps cap, Eco Mode persistence rules, Reset to Defaults
 - **`CloudCoverTests.swift` (4)** — `CloudView.CloudCover` code mapping, cloud count per level, overcast and night tints
-- **`ColorHelpersTests.swift` (24)** — Temperature color boundaries, aurora colors for all WMO categories (day/night)
+- **`AuroraCurtainTests.swift` (9)**, **`AuroraPaletteTests.swift` (3)**, **`WeatherFrontTests.swift` (15)**, **`WindTests.swift` (4)** — Curtain image and motion, colors and text contrast, weather changes, wind
+- **`ColorHelpersTests.swift` (15)** — Temperature color boundaries
 - **`MenuBarManagerTests.swift` (66)** — Status item text for all weather conditions, °C/°F formatting and rounding, error/no-data/update-ready states, display modes, location title including the stale note, `showUpdateInProgress()`, Eco Mode, AQI, About item, Locations submenu, layout checkmark sync
-- **`ModelsTests.swift` (19)** — JSON decoding for WeatherResponse, GeoResponse, FreeGeoResponse, GeocodingResponse, AirQualityResponse; SavedLocation Codable round-trip, equality and persistence; AQICategory
+- **`ModelsTests.swift` (21)** — JSON decoding for WeatherResponse, GeoResponse, FreeGeoResponse, GeocodingResponse, AirQualityResponse; SavedLocation Codable round-trip, equality and persistence; AQICategory
 - **`NotificationManagerTests.swift` (18)** — Alert classification per WMO code, precipitation gate, onset-only alerts, look-ahead window, cooldown, freezing temperature in the selected unit, suppression rules, city switch
-- **`OverlayAnimationTests.swift` (6)** — Particle ramp opacity (staggered joins, fade-in, full strength after the ramp and in a frozen frame), ramp and crossfade durations
+- **`OverlayAnimationTests.swift` (6)** — Particle ramp opacity (staggered joins, fade-in, full strength after the ramp and in a frozen frame), ramp durations
 - **`OverlaySettingsTests.swift` (32)** — Defaults, mutations, objectWillChange emission, WeatherUnit/AuroraStyle/StatusBarDisplayMode enum coverage, Eco Mode, AQI, UserDefaults persistence
 - **`RainIntensityTests.swift` (4)** — Drop count, speed, height, wind sway and thunderstorm flag for drizzle, light, medium, heavy
 - **`SnowIntensityTests.swift` (4)** — Code mapping, flake count, speed, wind drift and frost height for light, moderate, heavy snow
 - **`UpdateManagerTests.swift` (11)** — GitHub release JSON parsing, version comparison with `compare(_:options:.numeric)`, background check inside/outside an app bundle via URLProtocolMock, result handling
-- **`WeatherManagerTests.swift` (66)** — Initial state, success fetch, stale-data fallback on failure, network error, saved location overrides geo, searchCities (top five, picker titles), night detection, stale response discard via fetchGeneration guard, saved locations, `activeLocation`, legacy migration, AQI fetch, precipitation, geo-IP cache
+- **`WeatherManagerTests.swift` (67)** — Initial state, success fetch, stale-data fallback on failure, network error, saved location overrides geo, searchCities (top five, picker titles), night detection, stale response discard via fetchGeneration guard, saved locations, `activeLocation`, legacy migration, AQI fetch, precipitation, geo-IP cache
 - **`Helpers/URLProtocolMock.swift`** — Custom URLProtocol subclass intercepting all URL requests; supports immediate and delayed responses for deterministic mock behavior
 
 ---

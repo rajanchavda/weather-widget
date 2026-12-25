@@ -3,6 +3,26 @@ import XCTest
 
 final class ModelsTests: XCTestCase {
 
+    func testWeatherResponseDecodesWind() throws {
+        let json = """
+        {"current":{"temperature_2m":10.0,"weather_code":1,"is_day":1,"wind_speed_10m":38.5,"wind_direction_10m":95},
+         "hourly":{"time":[],"temperature_2m":[],"weather_code":[]}}
+        """.data(using: .utf8)!
+        let response = try JSONDecoder().decode(WeatherResponse.self, from: json)
+        XCTAssertEqual(response.current.wind_speed_10m, 38.5)
+        XCTAssertEqual(response.current.wind_direction_10m, 95)
+    }
+
+    func testWeatherResponseDecodesWithoutWind() throws {
+        let json = """
+        {"current":{"temperature_2m":10.0,"weather_code":1,"is_day":1,"wind_speed_10m":null},
+         "hourly":{"time":[],"temperature_2m":[],"weather_code":[]}}
+        """.data(using: .utf8)!
+        let response = try JSONDecoder().decode(WeatherResponse.self, from: json)
+        XCTAssertNil(response.current.wind_speed_10m)
+        XCTAssertNil(response.current.wind_direction_10m)
+    }
+
     func testWeatherResponse_decoding() throws {
         let json = """
         {

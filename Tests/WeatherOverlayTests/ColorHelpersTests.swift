@@ -67,57 +67,6 @@ final class ColorHelpersTests: XCTestCase {
         assertColor(getTemperatureColor(50), red: 0.9, green: 0.2, blue: 0.1)
     }
 
-    // MARK: - getAuroraColors
-
-    func testGetAuroraColors_clearDay() {
-        let colors = getAuroraColors(weatherCode: 0, isNight: false)
-        XCTAssertEqual(colors.count, 3)
-    }
-
-    func testGetAuroraColors_clearNight() {
-        let colors = getAuroraColors(weatherCode: 0, isNight: true)
-        XCTAssertEqual(colors.count, 3)
-    }
-
-    func testGetAuroraColors_clearCode1() {
-        XCTAssertEqual(getAuroraColors(weatherCode: 1, isNight: false).count, 3)
-        XCTAssertEqual(getAuroraColors(weatherCode: 1, isNight: true).count, 3)
-    }
-
-    func testGetAuroraColors_cloudy() {
-        XCTAssertEqual(getAuroraColors(weatherCode: 2, isNight: false).count, 4)
-        XCTAssertEqual(getAuroraColors(weatherCode: 3, isNight: true).count, 4)
-    }
-
-    func testGetAuroraColors_fog() {
-        XCTAssertFalse(getAuroraColors(weatherCode: 45, isNight: false).isEmpty)
-        XCTAssertFalse(getAuroraColors(weatherCode: 48, isNight: true).isEmpty)
-    }
-
-    func testGetAuroraColors_rain() {
-        XCTAssertEqual(getAuroraColors(weatherCode: 51, isNight: false).count, 3)
-        XCTAssertEqual(getAuroraColors(weatherCode: 67, isNight: true).count, 3)
-        XCTAssertEqual(getAuroraColors(weatherCode: 80, isNight: false).count, 3)
-        XCTAssertEqual(getAuroraColors(weatherCode: 82, isNight: true).count, 3)
-    }
-
-    func testGetAuroraColors_snow() {
-        XCTAssertEqual(getAuroraColors(weatherCode: 71, isNight: false).count, 3)
-        XCTAssertEqual(getAuroraColors(weatherCode: 77, isNight: true).count, 3)
-        XCTAssertEqual(getAuroraColors(weatherCode: 85, isNight: false).count, 3)
-        XCTAssertEqual(getAuroraColors(weatherCode: 86, isNight: true).count, 3)
-    }
-
-    func testGetAuroraColors_thunderstorm() {
-        XCTAssertEqual(getAuroraColors(weatherCode: 95, isNight: false).count, 3)
-        XCTAssertEqual(getAuroraColors(weatherCode: 99, isNight: true).count, 3)
-    }
-
-    func testGetAuroraColors_default() {
-        let colors = getAuroraColors(weatherCode: 100, isNight: false)
-        XCTAssertEqual(colors.count, 2)
-    }
-
     // MARK: - Helpers
 
     private func assertColor(_ color: Color, red: Double, green: Double, blue: Double, file: StaticString = #file, line: UInt = #line) {
