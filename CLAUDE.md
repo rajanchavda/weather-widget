@@ -368,7 +368,7 @@ log stream --level debug --predicate 'subsystem == "com.weatheroverlay.WeatherOv
 
 ### Test Suite
 - **Framework**: XCTest via Swift Package Manager (`swift test`)
-- **Total Tests**: 318
+- **Total Tests**: 319
 - **Coverage**: Not measured (no coverage tooling in the repo). Tests exist for WeatherManager, WeatherFront, the aurora curtains and palettes, MenuBarManager, UpdateManager, NotificationManager, OverlaySettings, Models, ColorHelpers, and parts of AppDelegate. The SwiftUI views are not rendered in tests; only `RainView.RainIntensity` and the frame-rate constant, the particle ramp, `CloudView.CloudCover` and `SnowView.SnowIntensity` are checked
 
 ### Test Files
@@ -377,7 +377,7 @@ log stream --level debug --predicate 'subsystem == "com.weatheroverlay.WeatherOv
 | `AppDelegateTests.swift` | 26 | Aurora-style hover preview through `NSMenuDelegate`, Eco Mode toggle flags and brightness save/restore, nested menu checkmarks, change-sink debounce (`observeChanges`), overlay window reuse/creation/cleanup on Space sync, 30 fps cap, persistence of manual vs. automatic Eco Mode, Reset to Defaults |
 | `AuroraCurtainTests.swift` | 9 | Curtain image size, valid premultiplied pixels, opacity limit, fade at the bottom, drift direction and speed, eased wind changes, still frames |
 | `AuroraPaletteTests.swift` | 3 | Palette per WMO code, menu bar text contrast, mixing |
-| `EffectTintTests.swift` | 2 | Menu bar text contrast over every effect, on top of the aurora it appears with |
+| `EffectTintTests.swift` | 3 | Menu bar text contrast over every effect, on top of the aurora it appears with |
 | `CloudCoverTests.swift` | 4 | `CloudView.CloudCover` code mapping, cloud count per level, overcast and night tints |
 | `ColorHelpersTests.swift` | 15 | Temperature color boundaries |
 | `MenuBarManagerTests.swift` | 76 | Status item text (all emoji types), °C/°F formatting and rounding, error/no-data states, update-ready indicator, display modes, location row including the stale "last updated" note, info rows drawn as full-color views, precipitation outlook (dry, starts, eases, all window, snow, row visibility), `showUpdateInProgress()`, Eco Mode leaf and menu item, AQI display and toggle item, About item, Locations submenu, aurora submenu delegate, layout checkmark sync |

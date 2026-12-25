@@ -28,6 +28,18 @@ final class EffectTintTests: XCTestCase {
         }
     }
 
+    func testBlackTextStaysReadableOverTheUndersideOfClouds() throws {
+        let shade = try XCTUnwrap(EffectTint.cloudShades.min())
+        for (tint, aurora) in clouds {
+            for light in [aurora.low, aurora.high] {
+                let onLight = MenuBarContrast.lightWallpaper
+                    .covered(by: light, opacity: aurora.maxOpacity)
+                    .covered(by: tint.color * shade, opacity: tint.maxOpacity)
+                XCTAssertGreaterThanOrEqual(MenuBarContrast.blackText(on: onLight), 4.5, "Black text over \(tint)")
+            }
+        }
+    }
+
     private func assertContrast(_ tint: EffectTint, over aurora: AuroraPalette, atLeast minimum: Double) {
         for light in [aurora.low, aurora.high] {
             let onDark = MenuBarContrast.darkWallpaper

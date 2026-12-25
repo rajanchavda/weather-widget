@@ -38,7 +38,6 @@ struct FogView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
-        Bench.frames += 1
         let fogColor = tint.swiftUIColor()
         let wispCount = 8
 

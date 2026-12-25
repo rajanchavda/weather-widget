@@ -17,7 +17,9 @@ struct EffectTint: Hashable {
     static let cloudPartly = EffectTint(color: [140, 156, 186], maxOpacity: 0.48)
     static let cloudOvercast = EffectTint(color: [146, 156, 176], maxOpacity: 0.66)
     static let cloudNight = EffectTint(color: [115, 125, 158], maxOpacity: 0.65)
-    static let cloudOvercastNight = EffectTint(color: [82, 90, 115], maxOpacity: 0.75)
+    static let cloudOvercastNight = EffectTint(color: [82, 90, 115], maxOpacity: 0.60)
+    /// Top, middle and underside of a cloud. The underside is what black text has to stand out from.
+    static let cloudShades = [1, 0.88, 0.75]
     static let lightning = EffectTint(color: [180, 170, 255], maxOpacity: 0.25)
 
     // Small or thin shapes that pass behind a letter or two.

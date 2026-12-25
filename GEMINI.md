@@ -271,7 +271,7 @@ Displays 12-hour temperature forecast as a line graph at the bottom of the menu 
 Swift Package Manager (3 targets):
 - `WeatherOverlayCore` — Library target with all logic (supports `@testable import`)
 - `WeatherOverlay` — Executable target (thin bootstrap entry point)
-- `WeatherOverlayTests` — XCTest suite (318 tests)
+- `WeatherOverlayTests` — XCTest suite (319 tests)
 
 ```swift
 .target(name: "WeatherOverlayCore", path: "Sources/Core")
@@ -426,10 +426,10 @@ Well-named functions/variables are self-documenting. Comments only when non-obvi
 - `SunView.swift`, `CloudView.swift`, `FogView.swift` (~117, 157, 83 lines) — Animated sun, clouds and fog
 - `TemperatureLineView.swift` (~41 lines) — Temperature forecast graph
 
-### Test Suite (318 tests)
+### Test Suite (319 tests)
 - **`AppDelegateTests.swift` (26)** — Aurora-style hover preview via NSMenuDelegate, Eco Mode toggle flags and brightness restore, nested menu checkmarks, change-sink debounce, overlay window reuse on Space sync, 30 fps cap, Eco Mode persistence rules, Reset to Defaults
 - **`CloudCoverTests.swift` (4)** — `CloudView.CloudCover` code mapping, cloud count per level, overcast and night tints
-- **`AuroraCurtainTests.swift` (9)**, **`AuroraPaletteTests.swift` (3)**, **`EffectTintTests.swift` (2)**, **`WeatherFrontTests.swift` (16)**, **`WindTests.swift` (4)** — Curtain image and motion, colors and text contrast, weather changes, wind
+- **`AuroraCurtainTests.swift` (9)**, **`AuroraPaletteTests.swift` (3)**, **`EffectTintTests.swift` (3)**, **`WeatherFrontTests.swift` (16)**, **`WindTests.swift` (4)** — Curtain image and motion, colors and text contrast, weather changes, wind
 - **`ColorHelpersTests.swift` (15)** — Temperature color boundaries
 - **`MenuBarManagerTests.swift` (66)** — Status item text for all weather conditions, °C/°F formatting and rounding, error/no-data/update-ready states, display modes, location title including the stale note, `showUpdateInProgress()`, Eco Mode, AQI, About item, Locations submenu, layout checkmark sync
 - **`ModelsTests.swift` (21)** — JSON decoding for WeatherResponse, GeoResponse, FreeGeoResponse, GeocodingResponse, AirQualityResponse; SavedLocation Codable round-trip, equality and persistence; AQICategory

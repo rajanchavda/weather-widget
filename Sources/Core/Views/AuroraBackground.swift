@@ -27,7 +27,7 @@ struct AuroraBackground: View {
     }
 
     private func stillFrame(size: CGSize) -> some View {
-        Bench.curtainFrames += 1; if let d = freezeDate { motion.advance(to: d.timeIntervalSinceReferenceDate, wind: wind) }
+        motion.settle(into: wind)
         return curtain(size: size, isVisible: palette.maxOpacity > 0) { _ in palette }
     }
 

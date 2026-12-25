@@ -57,7 +57,7 @@ struct CloudView: View {
 
         /// Top, middle and underside of each cloud.
         func gradientColors(isNight: Bool) -> [Color] {
-            [1, 0.82, 0.6].map { tint(isNight: isNight).swiftUIColor(shade: $0) }
+            EffectTint.cloudShades.map { tint(isNight: isNight).swiftUIColor(shade: $0) }
         }
     }
 
@@ -82,7 +82,6 @@ struct CloudView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
-        Bench.frames += 1
         // (top, scale, duration, delay, opacity)
         // Delay is calculated to spread them evenly at startup (progress = i / 6.0)
         let clouds: [(top: Double, scale: Double, duration: Double, delay: Double, opacity: Double)] = [

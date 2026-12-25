@@ -83,7 +83,6 @@ struct SnowView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
-        Bench.frames += 1
         // A frozen Eco Mode frame shows the full strength rather than the start of the ramp.
         let elapsed = freezeDate == nil ? time - appearedAt.timeIntervalSinceReferenceDate : .infinity
 
