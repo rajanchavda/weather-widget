@@ -33,6 +33,7 @@ struct SunView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
+        Bench.frames += 1
         let center = CGPoint(x: size.width / 2 + Self.horizontalOffset, y: size.height / 2)
         // Everything scales with the bar, which is about 24pt tall without a notch and 37pt with one.
         let unit = size.height

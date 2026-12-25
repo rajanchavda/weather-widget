@@ -26,6 +26,7 @@ struct StarsView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
+        Bench.frames += 1
         let starCount = Int(size.width / 25)
 
         for i in 0..<starCount {

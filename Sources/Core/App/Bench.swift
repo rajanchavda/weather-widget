@@ -3,6 +3,8 @@ import Cocoa
 
 @MainActor public enum Bench {
     static var hideCurtain = false
+    nonisolated(unsafe) static var frames = 0
+    nonisolated(unsafe) static var curtainFrames = 0
     static func footprintMB() -> Double {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
@@ -45,10 +47,10 @@ import Cocoa
         w.orderFrontRegardless()
         let total = Double(p[3])!
         var c0 = 0.0; var t0 = Date(); var m0 = 0.0; var peak = 0.0
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { c0 = cpu(); t0 = Date(); m0 = footprintMB() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { frames = 0; curtainFrames = 0; c0 = cpu(); t0 = Date(); m0 = footprintMB() }
         Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in MainActor.assumeIsolated { peak = max(peak, footprintMB()) } }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4 + total) {
-            print(String(format: "RES %@ start=%.1f end=%.1f peak=%.1f MB cpu=%.2f%% vis=%d scale=%.0f", spec, m0, footprintMB(), peak, (cpu() - c0) / Date().timeIntervalSince(t0) * 100, w.occlusionState.contains(.visible) ? 1 : 0, w.backingScaleFactor))
+            print(String(format: "RES %@ start=%.1f end=%.1f peak=%.1f MB cpu=%.2f%% fps=%.1f curtain=%.1f vis=%d scale=%.0f", spec, m0, footprintMB(), peak, (cpu() - c0) / Date().timeIntervalSince(t0) * 100, Double(frames) / Date().timeIntervalSince(t0), Double(curtainFrames) / Date().timeIntervalSince(t0), w.occlusionState.contains(.visible) ? 1 : 0, w.backingScaleFactor))
             exit(0)
         }
         app.run()

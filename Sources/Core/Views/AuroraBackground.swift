@@ -22,6 +22,7 @@ struct AuroraBackground: View {
                 Canvas { context, size in
                     let now = timeline.date.timeIntervalSinceReferenceDate
                     motion.advance(to: now, wind: wind)
+                    Bench.curtainFrames += 1
                     draw(in: &context, size: size, paletteAt: front.palettes(at: now))
                 }
             }
