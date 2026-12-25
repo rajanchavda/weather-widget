@@ -89,6 +89,7 @@ The geo-IP cache is invalidated by a network path change, by `resume()` and by `
 
 ### Aurora (Sources/Core/Utils/)
 - `AuroraPalette.swift` — curtain colors per weather code, with an opacity limit that keeps menu bar text readable
+- `EffectTint.swift` — tint and opacity limit of every other effect, for the same reason
 - `AuroraCurtain.swift` — renders the curtains into a small RGBA image; `CurtainMotion` eases drift and lean with the wind
 - `WeatherFront.swift` — chooses how new weather arrives (sweep from the windward side, or fade)
 
@@ -128,9 +129,9 @@ Every animated view is driven by `TimelineView(.animation(minimumInterval: Overl
 - **Fall time** (`baseSpeed`, seconds for the mid layer): 2.0 (drizzle), 0.9 (light), 0.7 (medium), 0.5 (heavy)
 - **Physics**: 1.0px width × depth factor, variable length of about 4-14px (2-10px for drizzle), depth-based opacity (0.71-0.89)
 - **Wind Drift**: ±3px horizontal sway using sine wave (±5px for drizzle); heavy rain also falls at a slant
-- **Color**: Blue-tinted water (RGB: 0.6, 0.75, 0.95) not white
+- **Color**: Blue-tinted water (`EffectTint.rain`) not white
 - **Splashes**: Ripple with an expanding ring and a rebounding droplet on impact; side splatter for near-layer drops
-- **Lightning**: Thunderstorm-only, 6-second interval, 0.15s flash duration, 25% opacity
+- **Lightning**: Thunderstorm-only, 6-second interval, 0.15s pale violet flash, 25% opacity
 - **Precipitation gate**: every rain intensity, and with it the lightning, is drawn only when `weatherManager.currentPrecipitation > 0`, or during a hover preview in the aurora submenu (`OverlayView.shouldShowRainAnimation()`)
 
 ## Weather Code System (WMO Standard)
@@ -138,13 +139,13 @@ Every animated view is driven by `TimelineView(.animation(minimumInterval: Overl
 | Code | Weather | Aurora Colors | Emoji | Animations |
 |------|---------|---------------|-------|------------|
 | 0-1 | Clear | Gold/Coral (day)<br>Teal/Violet (night) | ☀️/🌙 | Animated sun by day, twinkling stars at night; code 1 adds 2 faint clouds |
-| 2-3 | Cloudy | Gray/Blue | ☁️ | Code 2: sun or stars behind 3 clouds; code 3: 6 grayer clouds. Dim, cool clouds at night |
-| 45, 48 | Fog | Warm White/Gray (day)<br>Dark Blue (night) | 🌫️ | Drifting fog wisps |
+| 2-3 | Cloudy | Soft blue (2), none (3) | ☁️ | Code 2: sun or stars behind 3 clouds; code 3: 6 grayer clouds. Dim, cool clouds at night |
+| 45, 48 | Fog | None | 🌫️ | Drifting fog wisps |
 | 51-55 | Drizzle | Blue/Purple | 🌧️ | Drizzle (5 drops, slow, gated on precipitation) |
 | 56-67 | Freezing Drizzle, Rain, Freezing Rain | Blue/Purple | 🌧️ | Light rain (10 drops, 3-layer depth, gated on precipitation) |
-| 71-77 | Snow | White/Cyan | ❄️ | Snow animation: light (71, 77) 18 flakes, moderate (73) 35, heavy (75) 60 |
+| 71-77 | Snow | Ice Blue | ❄️ | Snow animation: light (71, 77) 18 flakes, moderate (73) 35, heavy (75) 60 |
 | 80-82 | Showers | Blue/Purple | 🌦️ | Medium rain (25 drops, 3-layer depth, gated on precipitation) |
-| 85-86 | Snow Showers | White/Cyan | 🌨️ | Snow animation: light (85) 18 flakes, heavy (86) 60 |
+| 85-86 | Snow Showers | Ice Blue | 🌨️ | Snow animation: light (85) 18 flakes, heavy (86) 60 |
 | 95-99 | Thunderstorm | Dark purple | ⛈️ | Heavy rain (40 drops) + lightning, both gated on precipitation |
 | Other | Unknown | Blue | 🌤️ | - |
 
@@ -270,7 +271,7 @@ Displays 12-hour temperature forecast as a line graph at the bottom of the menu 
 Swift Package Manager (3 targets):
 - `WeatherOverlayCore` — Library target with all logic (supports `@testable import`)
 - `WeatherOverlay` — Executable target (thin bootstrap entry point)
-- `WeatherOverlayTests` — XCTest suite (315 tests)
+- `WeatherOverlayTests` — XCTest suite (318 tests)
 
 ```swift
 .target(name: "WeatherOverlayCore", path: "Sources/Core")
@@ -425,10 +426,10 @@ Well-named functions/variables are self-documenting. Comments only when non-obvi
 - `SunView.swift`, `CloudView.swift`, `FogView.swift` (~117, 157, 83 lines) — Animated sun, clouds and fog
 - `TemperatureLineView.swift` (~41 lines) — Temperature forecast graph
 
-### Test Suite (315 tests)
+### Test Suite (318 tests)
 - **`AppDelegateTests.swift` (26)** — Aurora-style hover preview via NSMenuDelegate, Eco Mode toggle flags and brightness restore, nested menu checkmarks, change-sink debounce, overlay window reuse on Space sync, 30 fps cap, Eco Mode persistence rules, Reset to Defaults
 - **`CloudCoverTests.swift` (4)** — `CloudView.CloudCover` code mapping, cloud count per level, overcast and night tints
-- **`AuroraCurtainTests.swift` (9)**, **`AuroraPaletteTests.swift` (3)**, **`WeatherFrontTests.swift` (15)**, **`WindTests.swift` (4)** — Curtain image and motion, colors and text contrast, weather changes, wind
+- **`AuroraCurtainTests.swift` (9)**, **`AuroraPaletteTests.swift` (3)**, **`EffectTintTests.swift` (2)**, **`WeatherFrontTests.swift` (16)**, **`WindTests.swift` (4)** — Curtain image and motion, colors and text contrast, weather changes, wind
 - **`ColorHelpersTests.swift` (15)** — Temperature color boundaries
 - **`MenuBarManagerTests.swift` (66)** — Status item text for all weather conditions, °C/°F formatting and rounding, error/no-data/update-ready states, display modes, location title including the stale note, `showUpdateInProgress()`, Eco Mode, AQI, About item, Locations submenu, layout checkmark sync
 - **`ModelsTests.swift` (21)** — JSON decoding for WeatherResponse, GeoResponse, FreeGeoResponse, GeocodingResponse, AirQualityResponse; SavedLocation Codable round-trip, equality and persistence; AQICategory

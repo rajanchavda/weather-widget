@@ -69,12 +69,12 @@ struct RainView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
-        Bench.frames += 1
         if intensity.isThunderstorm {
             let lightningCycle = time.truncatingRemainder(dividingBy: 6.0)
             if lightningCycle < 0.15 {
-                let flashOpacity = lightningCycle < 0.08 ? 0.25 : (0.15 - lightningCycle) * 3.5
-                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white.opacity(flashOpacity)))
+                let flash = EffectTint.lightning
+                let flashOpacity = lightningCycle < 0.08 ? flash.maxOpacity : (0.15 - lightningCycle) / 0.07 * flash.maxOpacity
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(flash.swiftUIColor().opacity(flashOpacity)))
             }
         }
 
@@ -106,7 +106,7 @@ struct RainView: View {
 
             let dropWidth = 1.0 * depthFactor
             let dropHeight = (intensity.baseHeight + Double((i * 13) % 6)) * depthFactor
-            let dropOpacity = (0.5 + (depthFactor * 0.3)) * rampOpacity
+            let dropOpacity = min(0.4 + depthFactor * 0.24, EffectTint.rain.maxOpacity) * rampOpacity
 
             if progress < 0.9 {
                 let slantX = dropHeight * slantRatio
@@ -138,7 +138,7 @@ struct RainView: View {
                         control: CGPoint(x: -radius * 0.7, y: length * 0.4)
                     )
                     
-                    let rainColor = Color(red: 0.6, green: 0.75, blue: 0.95)
+                    let rainColor = EffectTint.rain.swiftUIColor()
                     let gradient = Gradient(colors: [
                         rainColor.opacity(0.0),
                         rainColor.opacity(dropOpacity * 0.6),
@@ -162,7 +162,7 @@ struct RainView: View {
                 let splashY = Double(size.height) - 3
                 let splashX = baseX + windDrift + (splashY * slantRatio)
 
-                let splashColor = Color(red: 0.75, green: 0.85, blue: 1.0)
+                let splashColor = EffectTint.rain.swiftUIColor()
                 
                 // 1. 3D Perspective Base Ripple (Squashed Ellipse)
                 let rippleWidth = 4.0 + splashProgress * 12.0

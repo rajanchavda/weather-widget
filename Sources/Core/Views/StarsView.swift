@@ -12,6 +12,12 @@ struct StarsView: View {
     }
 
     var body: some View {
+        effect
+            .opacity(EffectTint.star.maxOpacity)
+    }
+
+    @ViewBuilder
+    private var effect: some View {
         if let freezeDate {
             Canvas { context, size in
                 render(at: freezeDate.timeIntervalSinceReferenceDate, context: &context, size: size)
@@ -26,7 +32,7 @@ struct StarsView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
-        Bench.frames += 1
+        let baseColor = EffectTint.star.swiftUIColor()
         let starCount = Int(size.width / 25)
 
         for i in 0..<starCount {
@@ -49,11 +55,11 @@ struct StarsView: View {
             let colorSeed = i % 10
             let starColor: Color
             if colorSeed == 0 {
-                starColor = Color(red: 0.7, green: 0.85, blue: 1.0)
+                starColor = EffectTint.star.swiftUIColor(shade: 0.85)
             } else if colorSeed == 1 {
-                starColor = Color(red: 1.0, green: 0.95, blue: 0.8)
+                starColor = Color(red: 0.95, green: 0.72, blue: 0.5)
             } else {
-                starColor = .white
+                starColor = baseColor
             }
 
             let starRect = CGRect(x: x, y: y, width: starSize, height: starSize)
@@ -87,8 +93,8 @@ struct StarsView: View {
 
             let opacity = progress < 0.5 ? progress * 2.0 : (1.0 - progress) * 2.0
 
-            context.stroke(path, with: .color(.white.opacity(opacity)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
-            context.fill(Path(ellipseIn: CGRect(x: currentX - 1.0, y: currentY - 1.0, width: 2, height: 2)), with: .color(.white.opacity(opacity)))
+            context.stroke(path, with: .color(baseColor.opacity(opacity)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+            context.fill(Path(ellipseIn: CGRect(x: currentX - 1.0, y: currentY - 1.0, width: 2, height: 2)), with: .color(baseColor.opacity(opacity)))
         }
     }
 }

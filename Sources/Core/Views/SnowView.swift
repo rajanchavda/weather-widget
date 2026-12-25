@@ -63,6 +63,12 @@ struct SnowView: View {
     }
 
     var body: some View {
+        effect
+            .opacity(EffectTint.snow.maxOpacity)
+    }
+
+    @ViewBuilder
+    private var effect: some View {
         if let freezeDate {
             Canvas { context, size in
                 render(at: freezeDate.timeIntervalSinceReferenceDate, context: &context, size: size)
@@ -77,9 +83,10 @@ struct SnowView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
-        Bench.frames += 1
         // A frozen Eco Mode frame shows the full strength rather than the start of the ramp.
         let elapsed = freezeDate == nil ? time - appearedAt.timeIntervalSinceReferenceDate : .infinity
+
+        let flakeColor = EffectTint.snow.swiftUIColor()
 
         for i in 0..<intensity.flakeCount {
             let rampOpacity = OverlayAnimation.particleRampOpacity(index: i, count: intensity.flakeCount, elapsed: elapsed)
@@ -134,18 +141,18 @@ struct SnowView: View {
             
             if depthFactor > 1.2 {
                 // Foreground flakes get a slight blur/glow effect
-                context.fill(Path(ellipseIn: flakeRect), with: .color(.white.opacity(finalOpacity * 0.5)))
+                context.fill(Path(ellipseIn: flakeRect), with: .color(flakeColor.opacity(finalOpacity * 0.5)))
                 let coreRect = flakeRect.insetBy(dx: flakeSize * 0.2, dy: flakeSize * 0.2)
-                context.fill(Path(ellipseIn: coreRect), with: .color(.white.opacity(finalOpacity)))
+                context.fill(Path(ellipseIn: coreRect), with: .color(flakeColor.opacity(finalOpacity)))
             } else {
-                context.fill(Path(ellipseIn: flakeRect), with: .color(.white.opacity(finalOpacity)))
+                context.fill(Path(ellipseIn: flakeRect), with: .color(flakeColor.opacity(finalOpacity)))
             }
         }
         
         // Snow Accumulation Frost at the bottom
         let pileHeight = intensity.frostHeight
         let pileRect = CGRect(x: 0, y: Double(size.height) - pileHeight, width: Double(size.width), height: pileHeight)
-        let pileGradient = Gradient(colors: [.white.opacity(0.0), .white.opacity(0.4)])
+        let pileGradient = Gradient(colors: [flakeColor.opacity(0.0), flakeColor.opacity(0.7)])
         
         context.fill(
             Path(pileRect),

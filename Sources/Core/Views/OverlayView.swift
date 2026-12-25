@@ -18,10 +18,9 @@ enum OverlayAnimation {
     }
 }
 
-@MainActor struct OverlayView: View {
+struct OverlayView: View {
     @ObservedObject var weatherManager: WeatherManager
     @ObservedObject var settings: OverlaySettings
-    @ObservedObject private var benchClock = Bench.clock
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var freezeTimestamp: Date = Date()
     @State private var front = WeatherFront()
@@ -33,7 +32,7 @@ enum OverlayAnimation {
     }
 
     private var freezeDate: Date? {
-        benchClock.date ?? (isStill ? freezeTimestamp : nil)
+        isStill ? freezeTimestamp : nil
     }
 
     var body: some View {
@@ -70,13 +69,13 @@ enum OverlayAnimation {
                     // The aurora toggle fades this group as a whole; the layers inside only
                     // move when the weather changes.
                     ZStack(alignment: .bottom) {
-                        if !Bench.hideCurtain { AuroraBackground(
+                        AuroraBackground(
                             palette: scene.palette,
                             wind: weatherManager.wind,
                             front: front,
                             motion: curtainMotion,
                             freezeDate: freezeDate
-                        ) }
+                        )
 
                         if scene.isNight && code >= 0 && code <= 2 {
                             StarsView(width: geometry.size.width, height: geometry.size.height, freezeDate: freezeDate)

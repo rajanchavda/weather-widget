@@ -44,47 +44,30 @@ struct CloudView: View {
             }
         }
 
-        var opacity: Double {
-            switch self {
-            case .few: return 0.5
-            case .partly: return 0.65
-            case .overcast: return 0.75
+        /// Night is dim and cool, so clouds don't glow against the dark sky.
+        func tint(isNight: Bool) -> EffectTint {
+            switch (self, isNight) {
+            case (.few, false): return .cloudFew
+            case (.partly, false): return .cloudPartly
+            case (.overcast, false): return .cloudOvercast
+            case (.overcast, true): return .cloudOvercastNight
+            case (_, true): return .cloudNight
             }
         }
 
-        /// Top, middle and underside of each cloud. Overcast is grayer, and night is dim and cool
-        /// so clouds don't glow white against the dark sky.
+        /// Top, middle and underside of each cloud.
         func gradientColors(isNight: Bool) -> [Color] {
-            switch (self, isNight) {
-            case (.overcast, false):
-                return [
-                    Color(red: 0.78, green: 0.80, blue: 0.84),
-                    Color(red: 0.62, green: 0.65, blue: 0.71),
-                    Color(red: 0.42, green: 0.45, blue: 0.53)
-                ]
-            case (.overcast, true):
-                return [
-                    Color(red: 0.32, green: 0.35, blue: 0.45),
-                    Color(red: 0.22, green: 0.25, blue: 0.34),
-                    Color(red: 0.12, green: 0.14, blue: 0.21)
-                ]
-            case (_, false):
-                return [
-                    Color.white,
-                    Color(red: 0.85, green: 0.88, blue: 0.92),
-                    Color(red: 0.60, green: 0.65, blue: 0.75)
-                ]
-            case (_, true):
-                return [
-                    Color(red: 0.45, green: 0.49, blue: 0.62),
-                    Color(red: 0.33, green: 0.37, blue: 0.50),
-                    Color(red: 0.20, green: 0.23, blue: 0.33)
-                ]
-            }
+            [1, 0.82, 0.6].map { tint(isNight: isNight).swiftUIColor(shade: $0) }
         }
     }
 
     var body: some View {
+        effect
+            .opacity(cover.tint(isNight: isNight).maxOpacity)
+    }
+
+    @ViewBuilder
+    private var effect: some View {
         if let freezeDate {
             Canvas { context, size in
                 render(at: freezeDate.timeIntervalSinceReferenceDate, context: &context, size: size)
@@ -99,7 +82,6 @@ struct CloudView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
-        Bench.frames += 1
         // (top, scale, duration, delay, opacity)
         // Delay is calculated to spread them evenly at startup (progress = i / 6.0)
         let clouds: [(top: Double, scale: Double, duration: Double, delay: Double, opacity: Double)] = [
@@ -135,7 +117,7 @@ struct CloudView: View {
             context.drawLayer { ctx in
                 ctx.translateBy(x: x, y: y)
                 ctx.scaleBy(x: actualScale, y: actualScale)
-                ctx.opacity = cloud.opacity * cover.opacity
+                ctx.opacity = cloud.opacity
 
                 var cloudPath = Path()
                 cloudPath.addRoundedRect(in: CGRect(x: 0, y: 0, width: 220, height: 70), cornerSize: CGSize(width: 35, height: 35))

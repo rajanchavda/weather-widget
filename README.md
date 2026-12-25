@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Weather API](https://img.shields.io/badge/Weather-Open--Meteo-brightgreen.svg)](https://open-meteo.com/)
 [![Battery Impact](https://img.shields.io/badge/Battery-Low%20Impact-success.svg)](#-performance--battery-optimization)
-[![Tests](https://img.shields.io/badge/Tests-315%20passing-brightgreen.svg)](#-development)
+[![Tests](https://img.shields.io/badge/Tests-318%20passing-brightgreen.svg)](#-development)
 [![GitHub stars](https://img.shields.io/github/stars/rajanchavda/weather-widget?style=social)](https://github.com/rajanchavda/weather-widget/stargazers)
 [![GitHub issues](https://img.shields.io/github/issues/rajanchavda/weather-widget.svg)](https://github.com/rajanchavda/weather-widget/issues)
 [![Maintained](https://img.shields.io/badge/Maintained-Yes-brightgreen.svg)](https://github.com/rajanchavda/weather-widget/commits/main)
@@ -138,10 +138,10 @@ The app runs as a menu bar item (no Dock icon). Click the weather icon to open t
     - Auto (Weather-based) - Default mode
     - Clear Day - Sunny orange/yellow gradient
     - Clear Night - Night sky with twinkling stars
-    - Cloudy - Gray/blue overcast
-    - Foggy - Misty white/gray
+    - Cloudy - Overcast clouds, no aurora
+    - Foggy - Soft gray-blue mist, no aurora
     - Rainy - Blue/purple rain
-    - Snowy - White/cyan frost
+    - Snowy - Ice blue
     - Thunderstorm - Dark purple storm
 
     Rain drops and lightning are drawn while a style is hovered. Once a style is selected they appear only when the current hour really has precipitation.
@@ -196,13 +196,13 @@ Three folds of light hang from the top of the menu bar, drift with the wind and 
 | Weather Type | Aurora Colors | Icon (Day) | Icon (Night) | Animated Effects |
 |--------------|---------------|------------|--------------|------------------|
 | **Clear** | Gold/Coral (day)<br>Teal/Violet (night) | ☀️ | 🌙 | ☀️ Sun with rotating rays and lens flare by day<br>⭐ Twinkling stars at night<br>Mainly clear adds two faint clouds |
-| **Cloudy** | Gray/Blue | ☁️ | ☁️ | ⛅ Partly cloudy: sun or stars behind a few clouds<br>☁️ Overcast: more, grayer clouds |
-| **Fog** | Warm White/Gray (day)<br>Dark Blue (night) | 🌫️ | 🌫️ | 🌫️ Drifting fog wisps |
+| **Cloudy** | Soft blue when partly cloudy<br>None when overcast | ☁️ | ☁️ | ⛅ Partly cloudy: sun or stars behind a few clouds<br>☁️ Overcast: more, grayer clouds |
+| **Fog** | None | 🌫️ | 🌫️ | 🌫️ Drifting fog wisps |
 | **Drizzle** | Blue/Purple | 🌧️ | 🌧️ | 💧 Sparse, slow drizzle (5 drops) |
 | **Rain / Freezing Rain** | Blue/Purple | 🌧️ | 🌧️ | 💧 Light 3-layer rain (10 drops) with wind & ripples |
-| **Snow** | White/Cyan | ❄️ | ❄️ | ❄️ Light (18 flakes), moderate (35) or heavy (60) snowfall |
+| **Snow** | Ice Blue | ❄️ | ❄️ | ❄️ Light (18 flakes), moderate (35) or heavy (60) snowfall |
 | **Showers** | Blue/Purple | 🌦️ | 🌦️ | 💧 Medium 3-layer rainfall (25 drops) |
-| **Snow Showers** | White/Cyan | 🌨️ | 🌨️ | ❄️ Light (18 flakes) or heavy (60) snowfall |
+| **Snow Showers** | Ice Blue | 🌨️ | 🌨️ | ❄️ Light (18 flakes) or heavy (60) snowfall |
 | **Thunderstorm** | Dark Purple | ⛈️ | ⛈️ | ⚡ Heavy slanted rain (40 drops) + lightning flashes |
 
 **Precipitation gate**: all rain animations, including the thunderstorm's lightning, are drawn only while the forecast reports more than 0 mm of precipitation for the current hour. The aurora colors and the menu bar icon follow the weather code alone.
@@ -218,11 +218,12 @@ Three folds of light hang from the top of the menu bar, drift with the wind and 
   - **Blue water tint**: Natural rain color (not white)
   - **Advanced splashes**: Ripple with an expanding ring and a rebounding droplet, plus side splatter for the nearest drops
 - **Drizzle**: Falls more slowly than rain, with shorter drops
-- **Thunderstorm Lightning**: Full-screen white flashes every 6 seconds (0.15s duration, 25% opacity)
+- **Thunderstorm Lightning**: Full-screen pale violet flashes every 6 seconds (0.15s duration, 25% opacity)
 - **Snow**: 18-60 snowflakes depending on intensity (light 18, moderate 35, heavy 60) in three depth layers with wind drift and sine-wave flutter, over a frost line at the bottom edge. Heavier snow falls faster, drifts further in the wind and leaves a thicker frost line
 - **Sun**: 12 slowly rotating rays, a pulsing halo, a drifting lens flare and floating dust motes
 - **Clouds**: 2 faint clouds when mainly clear, 3 when partly cloudy (with the sun or stars still showing), 6 grayer ones when overcast; dim and cool-tinted at night
 - **Fog**: 8 blurred wisps drifting across the top half of the bar
+- **Readable menu bar text**: no effect is white. Each one has a tint and an opacity limit, checked by contrast tests, so white and black menu bar text both stand out
 - **Weather changes**: the aurora colors sweep across the bar in about 3 seconds from the side the wind comes from, with the new effects just behind them. Nightfall fades instead (1.5 seconds), as does the first weather after launch or wake. Rain and snow start with a few particles and build to full strength over about 4 seconds
 - **Stars**: 4x density compared to typical apps (one star per 25px of width), deterministic twinkling patterns (roughly 3.4-12.6s cycles), and a shooting star every 15 seconds
 
@@ -389,6 +390,7 @@ WeatherOverlay/
 │       └── Utils/
 │           ├── AuroraCurtain.swift    # Curtain image and motion
 │           ├── AuroraPalette.swift    # Aurora colors per weather code
+│           ├── EffectTint.swift       # Tint and opacity limit per effect
 │           ├── ColorHelpers.swift     # Temperature colors
 │           ├── Log.swift              # os.Logger instances (unified logging)
 │           ├── NotificationManager.swift # Weather alert notifications
@@ -398,6 +400,7 @@ WeatherOverlay/
         ├── AppDelegateTests.swift
         ├── AuroraCurtainTests.swift
         ├── AuroraPaletteTests.swift
+        ├── EffectTintTests.swift
         ├── CloudCoverTests.swift
         ├── ColorHelpersTests.swift
         ├── MenuBarManagerTests.swift
@@ -419,7 +422,7 @@ WeatherOverlay/
 
 ### Running Tests
 
-The project includes **315 unit tests** covering the logic and state layers. The SwiftUI drawing code itself is not unit tested, apart from the rain, snow and cloud cover parameters, the particle build-up and the frame-rate cap.
+The project includes **318 unit tests** covering the logic and state layers. The SwiftUI drawing code itself is not unit tested, apart from the rain, snow and cloud cover parameters, the particle build-up and the frame-rate cap.
 
 ```bash
 swift test

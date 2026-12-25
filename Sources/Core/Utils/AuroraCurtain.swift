@@ -51,7 +51,7 @@ enum AuroraCurtain {
             let part = shift - Double(whole)
             let bottomFade = 1 - smoothstep((y - 0.7) / 0.3)
 
-            // Row by row with plain buffers: this runs 30 times a second.
+            // Row by row with plain buffers: this runs 20 times a second.
             for x in 0..<columns {
                 lowLight[x] = 0
                 highLight[x] = 0

@@ -17,19 +17,19 @@ final class CloudCoverTests: XCTestCase {
         XCTAssertEqual(CloudView.CloudCover.overcast.cloudCount, 6)
     }
 
-    func testOvercastIsDarkerThanPartlyCloudy() {
+    func testOvercastDiffersFromPartlyCloudy() {
         XCTAssertNotEqual(
             CloudView.CloudCover.overcast.gradientColors(isNight: false),
             CloudView.CloudCover.partly.gradientColors(isNight: false)
         )
-        XCTAssertEqual(CloudView.CloudCover.partly.gradientColors(isNight: false).first, .white)
     }
 
-    func testNightCloudsAreNotWhite() {
+    func testCloudsAreNeverWhite() {
         for cover in [CloudView.CloudCover.few, .partly, .overcast] {
             let night = cover.gradientColors(isNight: true)
             XCTAssertNotEqual(night, cover.gradientColors(isNight: false))
             XCTAssertFalse(night.contains(.white))
+            XCTAssertFalse(cover.gradientColors(isNight: false).contains(.white))
         }
     }
 }

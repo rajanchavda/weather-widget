@@ -14,11 +14,16 @@ struct SunView: View {
     /// Right of center, clear of the notch on notched displays.
     static let horizontalOffset: CGFloat = 140
 
-    private static let warmWhite = Color(red: 1.0, green: 0.97, blue: 0.88)
-    private static let gold = Color(red: 1.0, green: 0.84, blue: 0.52)
-    private static let amber = Color(red: 1.0, green: 0.66, blue: 0.30)
+    private static let gold = EffectTint.sun.swiftUIColor()
+    private static let amber = Color(red: 1.0, green: 0.52, blue: 0.20)
 
     var body: some View {
+        effect
+            .opacity(EffectTint.sun.maxOpacity)
+    }
+
+    @ViewBuilder
+    private var effect: some View {
         if let freezeDate {
             Canvas { context, size in
                 render(at: freezeDate.timeIntervalSinceReferenceDate, context: &context, size: size)
@@ -33,7 +38,6 @@ struct SunView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
-        Bench.frames += 1
         let center = CGPoint(x: size.width / 2 + Self.horizontalOffset, y: size.height / 2)
         // Everything scales with the bar, which is about 24pt tall without a notch and 37pt with one.
         let unit = size.height
@@ -94,7 +98,7 @@ struct SunView: View {
                 context.fill(
                     ray,
                     with: .radialGradient(
-                        Gradient(colors: [Self.warmWhite.opacity(opacity), Self.gold.opacity(opacity * 0.4), Self.gold.opacity(0)]),
+                        Gradient(colors: [Self.gold.opacity(opacity), Self.gold.opacity(opacity * 0.4), Self.gold.opacity(0)]),
                         center: center, startRadius: unit * 0.15, endRadius: length
                     )
                 )
@@ -113,11 +117,11 @@ struct SunView: View {
                 Path(ellipseIn: rect),
                 with: .linearGradient(
                     Gradient(stops: [
-                        .init(color: Color(red: 0.75, green: 0.88, blue: 1.0).opacity(0), location: 0),
-                        .init(color: Color(red: 0.80, green: 0.90, blue: 1.0).opacity(layer.opacity * 0.6), location: 0.3),
-                        .init(color: Self.warmWhite.opacity(layer.opacity), location: 0.5),
-                        .init(color: Color(red: 0.80, green: 0.90, blue: 1.0).opacity(layer.opacity * 0.6), location: 0.7),
-                        .init(color: Color(red: 0.75, green: 0.88, blue: 1.0).opacity(0), location: 1)
+                        .init(color: Self.gold.opacity(0), location: 0),
+                        .init(color: Self.gold.opacity(layer.opacity * 0.6), location: 0.3),
+                        .init(color: Self.gold.opacity(layer.opacity), location: 0.5),
+                        .init(color: Self.gold.opacity(layer.opacity * 0.6), location: 0.7),
+                        .init(color: Self.gold.opacity(0), location: 1)
                     ]),
                     startPoint: CGPoint(x: rect.minX, y: center.y),
                     endPoint: CGPoint(x: rect.maxX, y: center.y)
@@ -126,15 +130,15 @@ struct SunView: View {
         }
     }
 
-    /// Corona and disc as one soft radial falloff: white-hot center, golden rim, amber haze. No hard edge.
+    /// Corona and disc as one soft radial falloff: golden center, amber haze. No hard edge.
     private func drawDisc(center: CGPoint, unit: CGFloat, breath: Double, context: inout GraphicsContext) {
         let coronaRadius = unit * 0.95 * (1 + breath * 0.05)
         context.fill(
             Path(ellipseIn: CGRect(x: center.x - coronaRadius, y: center.y - coronaRadius, width: coronaRadius * 2, height: coronaRadius * 2)),
             with: .radialGradient(
                 Gradient(stops: [
-                    .init(color: .white, location: 0),
-                    .init(color: Self.warmWhite.opacity(0.95), location: 0.16),
+                    .init(color: Self.gold, location: 0),
+                    .init(color: Self.gold.opacity(0.95), location: 0.16),
                     .init(color: Self.gold.opacity(0.55), location: 0.26),
                     .init(color: Self.amber.opacity(0.18), location: 0.5),
                     .init(color: Self.amber.opacity(0), location: 1)
@@ -204,7 +208,7 @@ struct SunView: View {
             let moteSize = 1.0 + (seed * 0.37).truncatingRemainder(dividingBy: 1.0) * 1.2
             context.fill(
                 Path(ellipseIn: CGRect(x: x - moteSize / 2, y: y - moteSize / 2, width: moteSize, height: moteSize)),
-                with: .color(Self.warmWhite.opacity(opacity))
+                with: .color(Self.gold.opacity(opacity))
             )
         }
     }

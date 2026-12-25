@@ -117,6 +117,12 @@ final class WeatherFront {
         }
     }
 
+    /// False once overcast or fog has fully taken over.
+    func showsAurora(at now: TimeInterval) -> Bool {
+        dropFinishedLayers(at: now)
+        return basePalette.maxOpacity > 0 || layers.contains { $0.palette.maxOpacity > 0 }
+    }
+
     private func dropFinishedLayers(at now: TimeInterval) {
         while let first = layers.first, now - first.startedAt >= first.change.duration {
             basePalette = first.palette

@@ -116,6 +116,15 @@ final class WeatherFrontTests: XCTestCase {
         XCTAssertEqual(front.palettes(at: 63)(1), .snow)
     }
 
+    func testAuroraIsGoneOnceOvercastHasTakenOver() {
+        let front = settledFront()
+        front.update(to: scene(3), wind: westWind, hasData: true, isStill: false, now: 60)
+        XCTAssertTrue(front.showsAurora(at: 61.5))
+        XCTAssertFalse(front.showsAurora(at: 63))
+        front.update(to: scene(0), wind: westWind, hasData: true, isStill: false, now: 90)
+        XCTAssertTrue(front.showsAurora(at: 90.1))
+    }
+
     func testRepeatedUpdatesDoNotRestartTheChange() {
         let front = settledFront()
         for now in [60.0, 61, 62] {

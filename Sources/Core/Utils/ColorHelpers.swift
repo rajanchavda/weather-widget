@@ -1,5 +1,13 @@
 import SwiftUI
 
+extension EffectTint {
+    /// A `shade` below 1 is darker, for the parts in shadow.
+    func swiftUIColor(shade: Double = 1) -> Color {
+        let rgb = color / 255 * shade
+        return Color(red: rgb.x, green: rgb.y, blue: rgb.z)
+    }
+}
+
 func getTemperatureColor(_ tempC: Double) -> Color {
     let temp = tempC
     if temp < 0 {

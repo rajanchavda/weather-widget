@@ -27,20 +27,20 @@ struct AuroraBackground: View {
     }
 
     private func stillFrame(size: CGSize) -> some View {
-        Bench.curtainFrames += 1; if let d = freezeDate { motion.advance(to: d.timeIntervalSinceReferenceDate, wind: wind) }
-        return curtain(size: size) { _ in palette }
+        motion.settle(into: wind)
+        return curtain(size: size, isVisible: palette.maxOpacity > 0) { _ in palette }
     }
 
     private func frame(at now: TimeInterval, size: CGSize) -> some View {
         motion.advance(to: now, wind: wind)
-        return curtain(size: size, paletteAt: front.palettes(at: now))
+        return curtain(size: size, isVisible: front.showsAurora(at: now), paletteAt: front.palettes(at: now))
     }
 
     /// A plain resizable image rather than a Canvas: the stretching is then left to the
     /// compositor instead of being redrawn on the CPU for every frame.
     @ViewBuilder
-    private func curtain(size: CGSize, paletteAt: (Double) -> AuroraPalette) -> some View {
-        if size.width > 0, size.height > 0, let image = Self.makeImage(from: AuroraCurtain.render(
+    private func curtain(size: CGSize, isVisible: Bool, paletteAt: (Double) -> AuroraPalette) -> some View {
+        if isVisible, size.width > 0, size.height > 0, let image = Self.makeImage(from: AuroraCurtain.render(
             width: Double(size.width),
             phase: motion.phase,
             time: motion.time,
