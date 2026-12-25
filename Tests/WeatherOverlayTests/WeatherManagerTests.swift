@@ -541,6 +541,38 @@ final class WeatherManagerTests: XCTestCase {
         XCTAssertEqual(manager.currentPrecipitation, 0.0)
     }
 
+    func testFetchWeather_success_requestsAndSetsWind() async throws {
+        let geoData = freeGeoJSON()
+        let weatherData = weatherJSON()
+
+        let fetchExpectation = expectation(description: "fetchWeather sets wind")
+
+        URLProtocolMock.requestHandler = { request in
+            let urlString = request.url?.absoluteString ?? ""
+            if urlString.contains("freeipapi.com") || urlString.contains("ipapi.co") {
+                return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, geoData)
+            }
+            if urlString.contains("/v1/forecast") {
+                XCTAssertTrue(urlString.contains("wind_speed_10m,wind_direction_10m&hourly"))
+            }
+            return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, weatherData)
+        }
+
+        manager = WeatherManager(session: .mock)
+        XCTAssertEqual(manager.wind, .lightBreeze)
+        manager.$hasData
+            .filter { $0 }
+            .first()
+            .sink { _ in fetchExpectation.fulfill() }
+            .store(in: &cancellables)
+
+        manager.fetchWeather()
+
+        await fulfillment(of: [fetchExpectation], timeout: 3.0)
+
+        XCTAssertEqual(manager.wind, Wind(speedKmh: 25, directionDegrees: 80))
+    }
+
     // MARK: - Night Detection
 
     func testFetchWeather_detectsNight_fromAPI() async throws {
@@ -1683,7 +1715,7 @@ final class WeatherManagerTests: XCTestCase {
         {
           "utc_offset_seconds": \(offset),
           "timezone": "\(TimeZone.current.identifier)",
-          "current": { "temperature_2m": 22.5, "weather_code": 0, "is_day": 1 },
+          "current": { "temperature_2m": 22.5, "weather_code": 0, "is_day": 1, "wind_speed_10m": 25.0, "wind_direction_10m": 80 },
           "hourly": {
             "time": [\(times.joined(separator: ","))],
             "temperature_2m": [\(temps.joined(separator: ","))],

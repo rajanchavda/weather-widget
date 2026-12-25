@@ -13,7 +13,15 @@ struct FogView: View {
         self.freezeDate = freezeDate
     }
 
+    private var tint: EffectTint { isNight ? .fogNight : .fogDay }
+
     var body: some View {
+        effect
+            .opacity(tint.maxOpacity)
+    }
+
+    @ViewBuilder
+    private var effect: some View {
         if let freezeDate {
             Canvas { context, size in
                 render(at: freezeDate.timeIntervalSinceReferenceDate, context: &context, size: size)
@@ -30,7 +38,7 @@ struct FogView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
-        let fogColor = isNight ? Color(red: 0.82, green: 0.88, blue: 0.96) : Color(red: 0.98, green: 0.98, blue: 0.96)
+        let fogColor = tint.swiftUIColor()
         let wispCount = 8
 
         for i in 0..<wispCount {
@@ -44,17 +52,17 @@ struct FogView: View {
             switch layer {
             case 0:
                 speedFactor = 5.0
-                opacityFactor = 0.38
+                opacityFactor = 0.30
                 heightFactor = 0.9
                 yOffset = -2.0
             case 1:
                 speedFactor = 10.0
-                opacityFactor = 0.55
+                opacityFactor = 0.42
                 heightFactor = 1.2
                 yOffset = 0.0
             default:
                 speedFactor = 15.0
-                opacityFactor = 0.70
+                opacityFactor = 0.55
                 heightFactor = 1.5
                 yOffset = 2.0
             }

@@ -5,13 +5,6 @@ enum OverlayAnimation {
     /// (up to 120 Hz on ProMotion) at a fraction of the redraws.
     static let frameInterval: TimeInterval = 1.0 / 30.0
 
-    /// Weather changes crossfade the old aurora and effects into the new ones over this long.
-    static let weatherCrossfadeDuration: TimeInterval = 1.5
-
-    static var weatherTransition: AnyTransition {
-        .opacity.animation(.easeInOut(duration: weatherCrossfadeDuration))
-    }
-
     /// Rain and snow start with a few particles and reach full strength over this long.
     static let particleRampDuration: TimeInterval = 4.0
     static let particleFadeInDuration: TimeInterval = 1.0
@@ -28,86 +21,120 @@ enum OverlayAnimation {
 struct OverlayView: View {
     @ObservedObject var weatherManager: WeatherManager
     @ObservedObject var settings: OverlaySettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var freezeTimestamp: Date = Date()
+    @State private var front = WeatherFront()
+    @State private var curtainMotion = CurtainMotion()
 
-    private var isEcoActive: Bool {
-        settings.ecoMode
+    /// Eco Mode and the system's Reduce Motion setting both show one still frame.
+    private var isStill: Bool {
+        settings.ecoMode || reduceMotion
     }
 
     private var freezeDate: Date? {
-        isEcoActive ? freezeTimestamp : nil
+        isStill ? freezeTimestamp : nil
     }
 
     var body: some View {
+        let scene = currentScene()
+        front.update(
+            to: scene,
+            wind: weatherManager.wind,
+            hasData: weatherManager.hasData,
+            isStill: isStill,
+            now: Date().timeIntervalSinceReferenceDate
+        )
+        // Linear, because the soft edge of the change is shaped by its mask.
+        return overlay(scene: scene)
+            .animation(.linear(duration: front.change.duration), value: scene)
+            .animation(.easeInOut(duration: 0.5), value: settings.showAurora)
+            .animation(.easeInOut(duration: 0.5), value: settings.showBottomLine)
+            .animation(.easeInOut(duration: 0.3), value: settings.brightness)
+            .onChange(of: scene) { _ in
+                if isStill {
+                    freezeTimestamp = Date()
+                }
+            }
+            .onChange(of: isStill) { _ in
+                freezeTimestamp = Date()
+            }
+    }
+
+    private func overlay(scene: AuroraScene) -> some View {
         GeometryReader { geometry in
             ZStack(alignment: .bottom) {
                 if settings.showAurora {
-                    AuroraBackground(
-                        colors: currentAuroraColors(),
-                        height: geometry.size.height
-                    )
-                    // A new identity per palette lets the old gradient crossfade into the new one.
-                    .id(currentAuroraColors())
-                    .transition(OverlayAnimation.weatherTransition)
+                    let code = scene.weatherCode
 
-                    if shouldShowStars() {
-                        StarsView(width: geometry.size.width, height: geometry.size.height, freezeDate: freezeDate)
-                            .transition(OverlayAnimation.weatherTransition)
+                    // The aurora toggle fades this group as a whole; the layers inside only
+                    // move when the weather changes.
+                    ZStack(alignment: .bottom) {
+                        AuroraBackground(
+                            palette: scene.palette,
+                            wind: weatherManager.wind,
+                            front: front,
+                            motion: curtainMotion,
+                            freezeDate: freezeDate
+                        )
+
+                        if scene.isNight && code >= 0 && code <= 2 {
+                            StarsView(width: geometry.size.width, height: geometry.size.height, freezeDate: freezeDate)
+                                .transition(.weatherChange(front))
+                        }
+
+                        // Partly cloudy keeps the sun (or stars) behind its clouds; overcast hides them.
+                        if code >= 0 && code <= 2 && !scene.isNight {
+                            SunView(width: geometry.size.width, height: geometry.size.height, freezeDate: freezeDate)
+                                .id("sun")
+                                .transition(.weatherChange(front))
+                        }
+
+                        if let cover = CloudView.CloudCover(weatherCode: code) {
+                            CloudView(width: geometry.size.width, height: geometry.size.height, cover: cover, isNight: scene.isNight, freezeDate: freezeDate)
+                                .id("clouds-\(code)-\(scene.isNight)")
+                                .transition(.weatherChange(front))
+                        }
+
+                        if code == 45 || code == 48 {
+                            FogView(width: geometry.size.width, height: geometry.size.height / 2, isNight: scene.isNight, freezeDate: freezeDate)
+                                .frame(height: geometry.size.height / 2)
+                                .frame(maxHeight: .infinity, alignment: .top)
+                                .clipped()
+                                .id("fog")
+                                .transition(.weatherChange(front))
+                        }
+
+                        if code >= 51 && code <= 55 && scene.showsRain {
+                            RainView(width: geometry.size.width, height: geometry.size.height, intensity: .drizzle, freezeDate: freezeDate)
+                                .id("rain-drizzle")
+                                .transition(.weatherChange(front))
+                        }
+
+                        if code >= 56 && code <= 67 && scene.showsRain {
+                            RainView(width: geometry.size.width, height: geometry.size.height, intensity: .light, freezeDate: freezeDate)
+                                .id("rain-light")
+                                .transition(.weatherChange(front))
+                        }
+
+                        if code >= 80 && code <= 82 && scene.showsRain {
+                            RainView(width: geometry.size.width, height: geometry.size.height, intensity: .medium, freezeDate: freezeDate)
+                                .id("rain-medium")
+                                .transition(.weatherChange(front))
+                        }
+
+                        if code >= 95 && code <= 99 && scene.showsRain {
+                            RainView(width: geometry.size.width, height: geometry.size.height, intensity: .heavy, freezeDate: freezeDate)
+                                .id("rain-heavy")
+                                .transition(.weatherChange(front))
+                        }
+
+                        if let intensity = SnowView.SnowIntensity(weatherCode: code) {
+                            SnowView(width: geometry.size.width, height: geometry.size.height, intensity: intensity, freezeDate: freezeDate)
+                                .id("snow-\(intensity)")
+                                .transition(.weatherChange(front))
+                        }
                     }
-
-                    let code = getEffectiveWeatherCode()
-
-                    // Partly cloudy keeps the sun (or stars) behind its clouds; overcast hides them.
-                    if code >= 0 && code <= 2 && !checkIsNight() {
-                        SunView(width: geometry.size.width, height: geometry.size.height, freezeDate: freezeDate)
-                            .id("sun")
-                            .transition(OverlayAnimation.weatherTransition)
-                    }
-
-                    if let cover = CloudView.CloudCover(weatherCode: code) {
-                        CloudView(width: geometry.size.width, height: geometry.size.height, cover: cover, isNight: checkIsNight(), freezeDate: freezeDate)
-                            .id("clouds-\(code)-\(checkIsNight())")
-                            .transition(OverlayAnimation.weatherTransition)
-                    }
-
-                    if code == 45 || code == 48 {
-                        FogView(width: geometry.size.width, height: geometry.size.height / 2, isNight: checkIsNight(), freezeDate: freezeDate)
-                            .frame(height: geometry.size.height / 2)
-                            .frame(maxHeight: .infinity, alignment: .top)
-                            .clipped()
-                            .id("fog")
-                            .transition(OverlayAnimation.weatherTransition)
-                    }
-
-                    if code >= 51 && code <= 55 && shouldShowRainAnimation() {
-                        RainView(width: geometry.size.width, height: geometry.size.height, intensity: .drizzle, freezeDate: freezeDate)
-                            .id("rain-drizzle")
-                            .transition(OverlayAnimation.weatherTransition)
-                    }
-
-                    if code >= 56 && code <= 67 && shouldShowRainAnimation() {
-                        RainView(width: geometry.size.width, height: geometry.size.height, intensity: .light, freezeDate: freezeDate)
-                            .id("rain-light")
-                            .transition(OverlayAnimation.weatherTransition)
-                    }
-
-                    if code >= 80 && code <= 82 && shouldShowRainAnimation() {
-                        RainView(width: geometry.size.width, height: geometry.size.height, intensity: .medium, freezeDate: freezeDate)
-                            .id("rain-medium")
-                            .transition(OverlayAnimation.weatherTransition)
-                    }
-
-                    if code >= 95 && code <= 99 && shouldShowRainAnimation() {
-                        RainView(width: geometry.size.width, height: geometry.size.height, intensity: .heavy, freezeDate: freezeDate)
-                            .id("rain-heavy")
-                            .transition(OverlayAnimation.weatherTransition)
-                    }
-
-                    if let intensity = SnowView.SnowIntensity(weatherCode: code) {
-                        SnowView(width: geometry.size.width, height: geometry.size.height, intensity: intensity, freezeDate: freezeDate)
-                            .id("snow-\(intensity)")
-                            .transition(OverlayAnimation.weatherTransition)
-                    }
+                    .transition(.opacity)
                 }
 
                 if settings.showBottomLine && weatherManager.hourlyTemps.count >= 12 {
@@ -122,21 +149,16 @@ struct OverlayView: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
             .opacity(settings.brightness)
         }
-        .animation(.easeInOut(duration: 0.8), value: weatherManager.weatherCode)
-        .animation(.easeInOut(duration: 0.5), value: settings.showAurora)
-        .animation(.easeInOut(duration: 0.5), value: settings.showBottomLine)
-        .animation(.easeInOut(duration: 0.3), value: settings.brightness)
-        .animation(.easeInOut(duration: 0.5), value: settings.manualWeatherCode)
-        .animation(.easeInOut(duration: 0.5), value: getEffectiveWeatherCode())
-        .animation(.easeInOut(duration: 0.5), value: checkIsNight())
-        .onChange(of: getEffectiveWeatherCode()) { _ in
-            if isEcoActive {
-                freezeTimestamp = Date()
-            }
-        }
-        .onChange(of: settings.ecoMode) { newValue in
-            freezeTimestamp = Date()
-        }
+    }
+
+    private func currentScene() -> AuroraScene {
+        let code = getEffectiveWeatherCode()
+        return AuroraScene(
+            weatherCode: code,
+            isNight: checkIsNight(),
+            showsRain: AuroraScene.isRainy(code) && shouldShowRainAnimation(),
+            isPreview: settings.isPreviewing
+        )
     }
 
     private func checkIsNight() -> Bool {
@@ -156,16 +178,5 @@ struct OverlayView: View {
     private func shouldShowRainAnimation() -> Bool {
         if settings.isPreviewing { return true }
         return (weatherManager.currentPrecipitation ?? 0) > 0
-    }
-
-    private func shouldShowStars() -> Bool {
-        let code = getEffectiveWeatherCode()
-        return checkIsNight() && code >= 0 && code <= 2
-    }
-
-    private func currentAuroraColors() -> [Color] {
-        let code = getEffectiveWeatherCode()
-        let isNight = checkIsNight()
-        return getAuroraColors(weatherCode: code, isNight: isNight)
     }
 }

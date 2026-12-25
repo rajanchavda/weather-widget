@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Weather API](https://img.shields.io/badge/Weather-Open--Meteo-brightgreen.svg)](https://open-meteo.com/)
 [![Battery Impact](https://img.shields.io/badge/Battery-Low%20Impact-success.svg)](#-performance--battery-optimization)
-[![Tests](https://img.shields.io/badge/Tests-290%20passing-brightgreen.svg)](#-development)
+[![Tests](https://img.shields.io/badge/Tests-319%20passing-brightgreen.svg)](#-development)
 [![GitHub stars](https://img.shields.io/github/stars/rajanchavda/weather-widget?style=social)](https://github.com/rajanchavda/weather-widget/stargazers)
 [![GitHub issues](https://img.shields.io/github/issues/rajanchavda/weather-widget.svg)](https://github.com/rajanchavda/weather-widget/issues)
 [![Maintained](https://img.shields.io/badge/Maintained-Yes-brightgreen.svg)](https://github.com/rajanchavda/weather-widget/commits/main)
@@ -32,7 +32,7 @@ A beautiful macOS menu bar weather application that displays real-time weather c
 - **Real-time Weather**: Fetches current weather and 12-hour forecast from Open-Meteo API
 - **Automatic Location**: IP-based geolocation by default — no permission prompt, no setup
 - **Saved Locations**: Save any number of cities worldwide and switch between them from the **Locations** submenu
-- **Atmospheric Aurora**: Weather-responsive gradient overlays on the menu bar
+- **Atmospheric Aurora**: Curtains of light across the menu bar, colored by the weather and pushed by the real wind
 - **Realistic Animated Weather Effects**:
   - 🌧️ **Rain** - Cinematic 3-layer depth raindrops with wind drift, blue water tint, and ripple splashes
   - 💧 **Drizzle** - A few slow, short drops with a wider sway
@@ -138,10 +138,10 @@ The app runs as a menu bar item (no Dock icon). Click the weather icon to open t
     - Auto (Weather-based) - Default mode
     - Clear Day - Sunny orange/yellow gradient
     - Clear Night - Night sky with twinkling stars
-    - Cloudy - Gray/blue overcast
-    - Foggy - Misty white/gray
+    - Cloudy - Overcast clouds, no aurora
+    - Foggy - Soft gray-blue mist, no aurora
     - Rainy - Blue/purple rain
-    - Snowy - White/cyan frost
+    - Snowy - Ice blue
     - Thunderstorm - Dark purple storm
 
     Rain drops and lightning are drawn while a style is hovered. Once a style is selected they appear only when the current hour really has precipitation.
@@ -191,18 +191,18 @@ The app intentionally uses IP-based geolocation rather than CoreLocation/GPS so 
 
 ## 🌈 Aurora Visual Modes & Animations
 
-The aurora background automatically changes color based on real-time weather conditions (WMO weather codes):
+Three folds of light hang from the top of the menu bar, drift with the wind and shimmer in fine vertical rays. Their color follows real-time weather conditions (WMO weather codes):
 
 | Weather Type | Aurora Colors | Icon (Day) | Icon (Night) | Animated Effects |
 |--------------|---------------|------------|--------------|------------------|
-| **Clear** | Orange/Yellow (day)<br>Indigo/Purple (night) | ☀️ | 🌙 | ☀️ Sun with rotating rays and lens flare by day<br>⭐ Twinkling stars at night<br>Mainly clear adds two faint clouds |
-| **Cloudy** | Gray/Blue | ☁️ | ☁️ | ⛅ Partly cloudy: sun or stars behind a few clouds<br>☁️ Overcast: more, grayer clouds |
-| **Fog** | Warm White/Gray (day)<br>Dark Blue (night) | 🌫️ | 🌫️ | 🌫️ Drifting fog wisps |
+| **Clear** | Gold/Coral (day)<br>Teal/Violet (night) | ☀️ | 🌙 | ☀️ Sun with rotating rays and lens flare by day<br>⭐ Twinkling stars at night<br>Mainly clear adds two faint clouds |
+| **Cloudy** | Soft blue when partly cloudy<br>None when overcast | ☁️ | ☁️ | ⛅ Partly cloudy: sun or stars behind a few clouds<br>☁️ Overcast: more, grayer clouds |
+| **Fog** | None | 🌫️ | 🌫️ | 🌫️ Drifting fog wisps |
 | **Drizzle** | Blue/Purple | 🌧️ | 🌧️ | 💧 Sparse, slow drizzle (5 drops) |
 | **Rain / Freezing Rain** | Blue/Purple | 🌧️ | 🌧️ | 💧 Light 3-layer rain (10 drops) with wind & ripples |
-| **Snow** | White/Cyan | ❄️ | ❄️ | ❄️ Light (18 flakes), moderate (35) or heavy (60) snowfall |
+| **Snow** | Ice Blue | ❄️ | ❄️ | ❄️ Light (18 flakes), moderate (35) or heavy (60) snowfall |
 | **Showers** | Blue/Purple | 🌦️ | 🌦️ | 💧 Medium 3-layer rainfall (25 drops) |
-| **Snow Showers** | White/Cyan | 🌨️ | 🌨️ | ❄️ Light (18 flakes) or heavy (60) snowfall |
+| **Snow Showers** | Ice Blue | 🌨️ | 🌨️ | ❄️ Light (18 flakes) or heavy (60) snowfall |
 | **Thunderstorm** | Dark Purple | ⛈️ | ⛈️ | ⚡ Heavy slanted rain (40 drops) + lightning flashes |
 
 **Precipitation gate**: all rain animations, including the thunderstorm's lightning, are drawn only while the forecast reports more than 0 mm of precipitation for the current hour. The aurora colors and the menu bar icon follow the weather code alone.
@@ -210,6 +210,7 @@ The aurora background automatically changes color based on real-time weather con
 **Night Detection**: taken from the day/night flag (`is_day`) that Open-Meteo returns for the location. Only when no weather data is available does the app fall back to the clock: 8 PM - 6 AM (20:00 - 06:00).
 
 ### Animation Details
+- **Aurora wind**: a west wind pushes the curtains right and an east wind pushes them left. Calm air barely moves them; at 60 km/h they lean over and race. Rain and snow do not follow the wind direction yet
 - **Rain**: 5-40 drops depending on intensity (drizzle 5, rain 10, showers 25, thunderstorm 40) with cinematic features:
   - **3-layer depth system** (near/mid/far) with parallax speed
   - **Variable physics**: roughly 4-14px drop length (2-10px for drizzle), depth-based opacity (0.71-0.89)
@@ -217,12 +218,13 @@ The aurora background automatically changes color based on real-time weather con
   - **Blue water tint**: Natural rain color (not white)
   - **Advanced splashes**: Ripple with an expanding ring and a rebounding droplet, plus side splatter for the nearest drops
 - **Drizzle**: Falls more slowly than rain, with shorter drops
-- **Thunderstorm Lightning**: Full-screen white flashes every 6 seconds (0.15s duration, 25% opacity)
+- **Thunderstorm Lightning**: Full-screen pale violet flashes every 6 seconds (0.15s duration, 25% opacity)
 - **Snow**: 18-60 snowflakes depending on intensity (light 18, moderate 35, heavy 60) in three depth layers with wind drift and sine-wave flutter, over a frost line at the bottom edge. Heavier snow falls faster, drifts further in the wind and leaves a thicker frost line
 - **Sun**: 12 slowly rotating rays, a pulsing halo, a drifting lens flare and floating dust motes
 - **Clouds**: 2 faint clouds when mainly clear, 3 when partly cloudy (with the sun or stars still showing), 6 grayer ones when overcast; dim and cool-tinted at night
 - **Fog**: 8 blurred wisps drifting across the top half of the bar
-- **Weather changes**: the aurora colors and effects crossfade over 1.5 seconds, and rain and snow start with a few particles and build to full strength over about 4 seconds
+- **Readable menu bar text**: no effect is white. Each one has a tint and an opacity limit, checked by contrast tests, so white and black menu bar text both stand out
+- **Weather changes**: the aurora colors sweep across the bar in about 3 seconds from the side the wind comes from, with the new effects just behind them. Nightfall fades instead (1.5 seconds), as does the first weather after launch or wake. Rain and snow start with a few particles and build to full strength over about 4 seconds
 - **Stars**: 4x density compared to typical apps (one star per 25px of width), deterministic twinkling patterns (roughly 3.4-12.6s cycles), and a shooting star every 15 seconds
 
 ## 📊 Temperature Forecast Line (How It Works)
@@ -288,7 +290,7 @@ This gives you a quick visual glance at whether temperatures are rising, falling
    - Network changes arrive as system callbacks, not by polling
    - Refreshing stops and the overlay windows are closed while the Mac or the display is asleep
    - No GPS usage (IP-based location)
-   - **Eco Mode** freezes every animation on a single frame
+   - **Eco Mode**, like the macOS Reduce Motion setting, freezes every animation on a single frame
 
 **Comparison**: Uses less battery than most menu bar apps like Spotify (2-3%/hr), Dropbox (1-2%/hr), or Stats monitors (2-4%/hr).
 
@@ -307,7 +309,7 @@ This gives you a quick visual glance at whether temperatures are rising, falling
 
 ### Visual Layers (Z-index bottom to top)
 
-1. **Aurora Background** - Weather-responsive color gradient (`AuroraBackground.swift`)
+1. **Aurora Background** - Curtains of light that drift with the wind (`AuroraBackground.swift`)
 2. **Twinkling Stars** - Clear night sky only (`StarsView.swift`)
 3. **Sky Effects** - Animated sun, clouds and fog (`SunView.swift`, `CloudView.swift`, `FogView.swift`)
 4. **Precipitation** - Rain 3-layer depth + lightning (`RainView.swift`), Snow (`SnowView.swift`)
@@ -370,26 +372,35 @@ WeatherOverlay/
 │       │   └── UpdateManager.swift    # GitHub updates + Homebrew + relaunch
 │       ├── Weather/
 │       │   ├── WeatherManager.swift   # Data fetching + state management
-│       │   └── Models.swift           # API response types, SavedLocation, AQICategory
+│       │   ├── Models.swift           # API response types, SavedLocation, AQICategory
+│       │   └── Wind.swift             # Wind speed and direction
 │       ├── Settings/
 │       │   └── OverlaySettings.swift  # User preferences (UserDefaults)
 │       ├── Views/
 │       │   ├── OverlayView.swift      # Composition root
-│       │   ├── AuroraBackground.swift # Weather gradient
+│       │   ├── AuroraBackground.swift # Drifting aurora curtains
 │       │   ├── StarsView.swift        # Twinkling night stars
 │       │   ├── RainView.swift         # 3-layer rain + lightning
 │       │   ├── SnowView.swift         # Snowfall animation
 │       │   ├── SunView.swift          # Animated sun and lens flare
 │       │   ├── CloudView.swift        # Drifting clouds
 │       │   ├── FogView.swift          # Drifting fog wisps
-│       │   └── TemperatureLineView.swift # 12-hour forecast graph
+│       │   ├── TemperatureLineView.swift # 12-hour forecast graph
+│       │   └── WeatherChangeTransition.swift # Sweep or fade for effect layers
 │       └── Utils/
-│           ├── ColorHelpers.swift     # Color functions
+│           ├── AuroraCurtain.swift    # Curtain image and motion
+│           ├── AuroraPalette.swift    # Aurora colors per weather code
+│           ├── EffectTint.swift       # Tint and opacity limit per effect
+│           ├── ColorHelpers.swift     # Temperature colors
 │           ├── Log.swift              # os.Logger instances (unified logging)
-│           └── NotificationManager.swift # Weather alert notifications
+│           ├── NotificationManager.swift # Weather alert notifications
+│           └── WeatherFront.swift     # How new weather sweeps or fades in
 └── Tests/
     └── WeatherOverlayTests/
         ├── AppDelegateTests.swift
+        ├── AuroraCurtainTests.swift
+        ├── AuroraPaletteTests.swift
+        ├── EffectTintTests.swift
         ├── CloudCoverTests.swift
         ├── ColorHelpersTests.swift
         ├── MenuBarManagerTests.swift
@@ -400,7 +411,9 @@ WeatherOverlay/
         ├── RainIntensityTests.swift
         ├── SnowIntensityTests.swift
         ├── UpdateManagerTests.swift
+        ├── WeatherFrontTests.swift
         ├── WeatherManagerTests.swift
+        ├── WindTests.swift
         └── Helpers/
             └── URLProtocolMock.swift
 ```
@@ -409,7 +422,7 @@ WeatherOverlay/
 
 ### Running Tests
 
-The project includes **290 unit tests** covering the logic and state layers. The SwiftUI drawing code itself is not unit tested, apart from the rain, snow and cloud cover parameters, the particle build-up and the frame-rate cap.
+The project includes **319 unit tests** covering the logic and state layers. The SwiftUI drawing code itself is not unit tested, apart from the rain, snow and cloud cover parameters, the particle build-up and the frame-rate cap.
 
 ```bash
 swift test
@@ -420,10 +433,11 @@ swift test --filter WeatherManagerTests
 **Test Coverage:**
 | Layer | Tests | Status |
 |-------|-------|--------|
-| Color Helpers (temperature/aurora) | 24 | ✅ |
-| Models (JSON decoding, saved-location persistence, AQI categories) | 19 | ✅ |
+| Color Helpers (temperature) | 15 | ✅ |
+| Aurora (curtain image and motion, colors, text contrast, weather changes, wind) | 31 | ✅ |
+| Models (JSON decoding, saved-location persistence, AQI categories) | 21 | ✅ |
 | Settings (defaults, mutations, enums, persistence) | 32 | ✅ |
-| Weather Manager (fetch, stale data, saved locations, legacy migration, geo-IP cache, AQI, search) | 66 | ✅ |
+| Weather Manager (fetch, stale data, saved locations, legacy migration, geo-IP cache, AQI, search, wind) | 67 | ✅ |
 | Menu Bar Manager (formatting, states, display modes, AQI, Eco Mode, Locations submenu) | 66 | ✅ |
 | Update Manager (version parsing, background check, result handling) | 11 | ✅ |
 | App Delegate (aurora hover preview, Eco Mode, change debounce, window reuse on Space switches, settings persistence) | 26 | ✅ |
@@ -549,7 +563,7 @@ Working list from the October 2026 repo review. Items are ordered by priority wi
 ### Future ideas
 
 - [ ] **Sky that follows the sun** — aurora colors from solar elevation, golden hour, dusk and real moon phase
-- [ ] **Wind as a first-class effect** — rain, snow and clouds drift at real wind speed and direction
+- [ ] **Wind as a first-class effect** — rain, snow and clouds drift at real wind speed and direction (the aurora already does)
 - [ ] **Rare-event Easter eggs** — meteor showers, real aurora on high Kp-index nights, rainbows after rain
 - [ ] **Themes and effect-layer plugin API**
 - [ ] **WidgetKit companion, Shortcuts and Focus integration**

@@ -29,9 +29,8 @@ final class OverlayAnimationTests: XCTestCase {
         XCTAssertEqual(OverlayAnimation.particleRampOpacity(index: 0, count: 0, elapsed: 0), 1)
     }
 
-    func testRampAndCrossfadeDurations() {
+    func testRampDurations() {
         XCTAssertEqual(OverlayAnimation.particleRampDuration, 4.0)
         XCTAssertEqual(OverlayAnimation.particleFadeInDuration, 1.0)
-        XCTAssertEqual(OverlayAnimation.weatherCrossfadeDuration, 1.5)
     }
 }
