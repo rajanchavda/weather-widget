@@ -101,7 +101,7 @@ The geo-IP cache is invalidated by a network path change, by `resume()` and by `
 ### Visual Sub-views (Sources/Core/Views/)
 | File | Lines | Purpose |
 |------|-------|---------|
-| `AuroraBackground.swift` | 64 | Stretches the curtain image across the bar at 30 fps |
+| `AuroraBackground.swift` | 74 | Stretches the curtain image across the bar at 20 fps |
 | `WeatherChangeTransition.swift` | 49 | Sweeps or fades effect layers with the weather change |
 | `RainView.swift` | 220 | Cinematic 3-layer rain with Canvas GPU rendering, lightning; `RainIntensity` enum |
 | `SnowView.swift` | 167 | Light, moderate or heavy snowfall via Canvas |
@@ -420,7 +420,7 @@ Well-named functions/variables are self-documenting. Comments only when non-obvi
 - `RainView.swift` (~220 lines) — 3-layer rain with lightning using TimelineView + Canvas
 - `SnowView.swift` (~167 lines) — Snowfall animation in three intensities
 - `StarsView.swift` (~93 lines) — High-density twinkling stars
-- `AuroraBackground.swift` (~64 lines) — Drifting aurora curtains
+- `AuroraBackground.swift` (~74 lines) — Drifting aurora curtains
 - `WeatherChangeTransition.swift` (~49 lines) — Sweep or fade for effect layers
 - `SunView.swift`, `CloudView.swift`, `FogView.swift` (~117, 157, 83 lines) — Animated sun, clouds and fog
 - `TemperatureLineView.swift` (~41 lines) — Temperature forecast graph

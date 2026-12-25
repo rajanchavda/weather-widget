@@ -69,7 +69,6 @@ struct RainView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
-        Bench.frames += 1
         if intensity.isThunderstorm {
             let lightningCycle = time.truncatingRemainder(dividingBy: 6.0)
             if lightningCycle < 0.15 {

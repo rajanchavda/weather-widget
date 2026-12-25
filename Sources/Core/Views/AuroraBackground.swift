@@ -8,41 +8,50 @@ struct AuroraBackground: View {
     let motion: CurtainMotion
     let freezeDate: Date?
 
+    /// The curtains are soft and slow, so they need fewer frames than the particles.
+    static let frameInterval: TimeInterval = 1.0 / 20.0
+
     var body: some View {
-        if freezeDate != nil {
-            Canvas { context, size in
-                Bench.curtainFrames += 1; if let d = freezeDate { motion.advance(to: d.timeIntervalSinceReferenceDate, wind: wind) }
-                draw(in: &context, size: size) { _ in palette }
-            }
-            // A new identity per palette lets one still frame fade into the next.
-            .id(palette)
-            .transition(.opacity)
-        } else {
-            TimelineView(.animation(minimumInterval: OverlayAnimation.frameInterval)) { timeline in
-                Canvas { context, size in
-                    let now = timeline.date.timeIntervalSinceReferenceDate
-                    motion.advance(to: now, wind: wind)
-                    Bench.curtainFrames += 1
-                    draw(in: &context, size: size, paletteAt: front.palettes(at: now))
+        GeometryReader { geometry in
+            if freezeDate != nil {
+                stillFrame(size: geometry.size)
+                    // A new identity per palette lets one still frame fade into the next.
+                    .id(palette)
+                    .transition(.opacity)
+            } else {
+                TimelineView(.animation(minimumInterval: Self.frameInterval)) { timeline in
+                    frame(at: timeline.date.timeIntervalSinceReferenceDate, size: geometry.size)
                 }
             }
         }
     }
 
-    private func draw(in context: inout GraphicsContext, size: CGSize, paletteAt: (Double) -> AuroraPalette) {
-        guard size.width > 0, size.height > 0 else { return }
-        let bitmap = AuroraCurtain.render(
+    private func stillFrame(size: CGSize) -> some View {
+        motion.settle(into: wind)
+        return curtain(size: size) { _ in palette }
+    }
+
+    private func frame(at now: TimeInterval, size: CGSize) -> some View {
+        motion.advance(to: now, wind: wind)
+        return curtain(size: size, paletteAt: front.palettes(at: now))
+    }
+
+    /// A plain resizable image rather than a Canvas: the stretching is then left to the
+    /// compositor instead of being redrawn on the CPU for every frame.
+    @ViewBuilder
+    private func curtain(size: CGSize, paletteAt: (Double) -> AuroraPalette) -> some View {
+        if size.width > 0, size.height > 0, let image = Self.makeImage(from: AuroraCurtain.render(
             width: Double(size.width),
             phase: motion.phase,
             time: motion.time,
             lean: motion.lean,
             paletteAt: paletteAt
-        )
-        guard let image = Self.makeImage(from: bitmap) else { return }
-        context.draw(
-            Image(decorative: image, scale: 1).interpolation(.high),
-            in: CGRect(origin: .zero, size: size)
-        )
+        )) {
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .interpolation(.medium)
+                .frame(width: size.width, height: size.height)
+        }
     }
 
     static func makeImage(from bitmap: AuroraCurtain.Bitmap) -> CGImage? {

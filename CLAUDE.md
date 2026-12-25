@@ -123,7 +123,7 @@ A minimalist macOS menu bar weather application that displays real-time weather 
 - **Particle build-up**: `RainView` and `SnowView` record when they appeared and ramp in through `OverlayAnimation.particleRampOpacity(index:count:elapsed:)`. Particles join one after another over `particleRampDuration` (4 s), each fading in over `particleFadeInDuration` (1 s). A frozen Eco Mode frame shows full strength
 
 **Aurora Curtains** (`AuroraCurtain.swift`, `AuroraPalette.swift`, `Wind.swift`):
-- `AuroraCurtain.render` draws three folds into a small premultiplied RGBA image (one column per 4pt, 18 rows) that `AuroraBackground` stretches across the bar with high interpolation. No shader, because SwiftUI shaders need macOS 14
+- `AuroraCurtain.render` draws three folds into a small premultiplied RGBA image (one column per 4pt, 18 rows) that `AuroraBackground` shows as a plain resizable `Image` at 20 fps, so the compositor does the stretching (a `Canvas` redraws it on the CPU). No shader, because SwiftUI shaders need macOS 14
 - `CurtainMotion` accumulates the drift, so a wind change eases in (2 s) and never makes the folds jump. Strength tops out at 60 km/h. West wind pushes right, east wind left; due north and south count as right
 - `AuroraPalette.maxOpacity` caps each palette so menu bar text keeps 4.5:1 contrast on the reference light and dark wallpapers in `AuroraPaletteTests`
 - Rain and snow do not follow the wind direction
@@ -298,7 +298,7 @@ Separators follow items 3, 6 and 7. Locations are managed only through the Locat
   - Thunderstorm (heavy rain + lightning): 3-5%
 - **Battery Impact**: ~0.5-2% per hour depending on weather conditions
 - **Rendering**: GPU-accelerated Canvas (Metal), pure vector math, no textures
-- **Frame rate**: All effects are capped at 30 fps (`OverlayAnimation.frameInterval`)
+- **Frame rate**: All effects are capped at 30 fps (`OverlayAnimation.frameInterval`), the aurora curtains at 20 fps (`AuroraBackground.frameInterval`)
 - **Space switches**: Existing overlay windows are moved to the active Space and reused; a window is rebuilt only if it did not follow
 
 ## State Management
