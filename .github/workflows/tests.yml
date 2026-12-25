@@ -26,3 +26,14 @@ jobs:
 
       - name: Run tests
         run: swift test
+
+      - name: Temporary measurement
+        run: |
+          swift build -c release 2>&1 | tail -3
+          B=.build/release/WeatherOverlay
+          sysctl -n machdep.cpu.brand_string hw.ncpu; sw_vers -productVersion
+          for t in 0,0 0,1 3,0 45,0 61,0 73,0 95,0; do BENCH=$t,shot,0 $B; done
+          BENCH=0,0,empty,8 $B
+          BENCH=0,0,off,8 $B
+          for t in 0,0 0,1 3,0 45,0 61,0 73,0 95,0; do for m in full nocurtain; do BENCH=$t,$m,8 $B; done; done
+          BENCH=95,0,full,60 $B

@@ -69,13 +69,13 @@ struct OverlayView: View {
                     // The aurora toggle fades this group as a whole; the layers inside only
                     // move when the weather changes.
                     ZStack(alignment: .bottom) {
-                        AuroraBackground(
+                        if !Bench.hideCurtain { AuroraBackground(
                             palette: scene.palette,
                             wind: weatherManager.wind,
                             front: front,
                             motion: curtainMotion,
                             freezeDate: freezeDate
-                        )
+                        ) }
 
                         if scene.isNight && code >= 0 && code <= 2 {
                             StarsView(width: geometry.size.width, height: geometry.size.height, freezeDate: freezeDate)
