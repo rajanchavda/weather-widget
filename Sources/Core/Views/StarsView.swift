@@ -32,6 +32,7 @@ struct StarsView: View {
     }
 
     private func render(at time: TimeInterval, context: inout GraphicsContext, size: CGSize) {
+        Bench.frames += 1
         let baseColor = EffectTint.star.swiftUIColor()
         let starCount = Int(size.width / 25)
 
