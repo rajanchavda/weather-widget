@@ -137,7 +137,7 @@ Every animated view is driven by `TimelineView(.animation(minimumInterval: Overl
 
 | Code | Weather | Aurora Colors | Emoji | Animations |
 |------|---------|---------------|-------|------------|
-| 0-1 | Clear | Gold (day)<br>Teal/Violet (night) | ☀️/🌙 | Animated sun by day, twinkling stars at night; code 1 adds 2 faint clouds |
+| 0-1 | Clear | Gold/Coral (day)<br>Teal/Violet (night) | ☀️/🌙 | Animated sun by day, twinkling stars at night; code 1 adds 2 faint clouds |
 | 2-3 | Cloudy | Gray/Blue | ☁️ | Code 2: sun or stars behind 3 clouds; code 3: 6 grayer clouds. Dim, cool clouds at night |
 | 45, 48 | Fog | Warm White/Gray (day)<br>Dark Blue (night) | 🌫️ | Drifting fog wisps |
 | 51-55 | Drizzle | Blue/Purple | 🌧️ | Drizzle (5 drops, slow, gated on precipitation) |

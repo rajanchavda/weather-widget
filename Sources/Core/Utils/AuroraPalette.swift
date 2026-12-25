@@ -11,7 +11,8 @@ struct AuroraPalette: Hashable {
     /// Upper limit, so menu bar text stays readable on light and dark wallpapers.
     var maxOpacity: Double
 
-    static let clearDay = AuroraPalette(low: [255, 196, 92], high: [255, 232, 176], density: 0.95, maxOpacity: 0.36)
+    // Coral over gold, because gold alone turns gray on a blue wallpaper and brown on a dark one.
+    static let clearDay = AuroraPalette(low: [255, 210, 72], high: [255, 140, 124], density: 1.3, maxOpacity: 0.43)
     static let clearNight = AuroraPalette(low: [92, 226, 190], high: [112, 104, 232], density: 1.0, maxOpacity: 0.42)
     static let cloud = AuroraPalette(low: [176, 190, 210], high: [120, 146, 190], density: 0.75, maxOpacity: 0.40)
     static let fogDay = AuroraPalette(low: [226, 222, 214], high: [176, 186, 200], density: 0.8, maxOpacity: 0.36)

@@ -195,7 +195,7 @@ Three folds of light hang from the top of the menu bar, drift with the wind and 
 
 | Weather Type | Aurora Colors | Icon (Day) | Icon (Night) | Animated Effects |
 |--------------|---------------|------------|--------------|------------------|
-| **Clear** | Gold (day)<br>Teal/Violet (night) | ☀️ | 🌙 | ☀️ Sun with rotating rays and lens flare by day<br>⭐ Twinkling stars at night<br>Mainly clear adds two faint clouds |
+| **Clear** | Gold/Coral (day)<br>Teal/Violet (night) | ☀️ | 🌙 | ☀️ Sun with rotating rays and lens flare by day<br>⭐ Twinkling stars at night<br>Mainly clear adds two faint clouds |
 | **Cloudy** | Gray/Blue | ☁️ | ☁️ | ⛅ Partly cloudy: sun or stars behind a few clouds<br>☁️ Overcast: more, grayer clouds |
 | **Fog** | Warm White/Gray (day)<br>Dark Blue (night) | 🌫️ | 🌫️ | 🌫️ Drifting fog wisps |
 | **Drizzle** | Blue/Purple | 🌧️ | 🌧️ | 💧 Sparse, slow drizzle (5 drops) |
