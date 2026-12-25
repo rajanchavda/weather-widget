@@ -11,7 +11,7 @@ struct AuroraBackground: View {
     var body: some View {
         if freezeDate != nil {
             Canvas { context, size in
-                motion.settle(into: wind)
+                Bench.curtainFrames += 1; if let d = freezeDate { motion.advance(to: d.timeIntervalSinceReferenceDate, wind: wind) }
                 draw(in: &context, size: size) { _ in palette }
             }
             // A new identity per palette lets one still frame fade into the next.

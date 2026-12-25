@@ -18,9 +18,10 @@ enum OverlayAnimation {
     }
 }
 
-struct OverlayView: View {
+@MainActor struct OverlayView: View {
     @ObservedObject var weatherManager: WeatherManager
     @ObservedObject var settings: OverlaySettings
+    @ObservedObject private var benchClock = Bench.clock
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var freezeTimestamp: Date = Date()
     @State private var front = WeatherFront()
@@ -32,7 +33,7 @@ struct OverlayView: View {
     }
 
     private var freezeDate: Date? {
-        isStill ? freezeTimestamp : nil
+        benchClock.date ?? (isStill ? freezeTimestamp : nil)
     }
 
     var body: some View {

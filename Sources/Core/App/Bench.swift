@@ -1,7 +1,19 @@
 import SwiftUI
 import Cocoa
 
+@MainActor final class BenchClock: ObservableObject {
+    @Published var date: Date?
+    var timer: Timer?
+    func start() {
+        date = Date()
+        let t = Timer(timeInterval: 1.0 / 30, repeats: true) { _ in MainActor.assumeIsolated { self.date = Date() } }
+        RunLoop.main.add(t, forMode: .common); timer = t
+    }
+}
+
 @MainActor public enum Bench {
+    static let clock = BenchClock()
+    public static func startClock() { clock.start() }
     static var hideCurtain = false
     nonisolated(unsafe) static var frames = 0
     nonisolated(unsafe) static var curtainFrames = 0
@@ -29,6 +41,8 @@ import Cocoa
         settings.previewIsNight = p[1] == "1"
         settings.showAurora = p[2] != "off"
         hideCurtain = p[2] == "nocurtain"
+        clock.start()
+        let retina = p[2] == "retina"
         let screen = NSScreen.main!.frame
         if p[2] == "shot" {
             for (n, c) in [Color(red: 0.12, green: 0.16, blue: 0.22), Color(red: 0.66, green: 0.70, blue: 0.96)].enumerated() {
@@ -40,7 +54,7 @@ import Cocoa
             }
             return
         }
-        let w = NSWindow(contentRect: NSRect(x: 0, y: screen.height - 37, width: 1512, height: 37), styleMask: .borderless, backing: .buffered, defer: false)
+        let w = NSWindow(contentRect: NSRect(x: 0, y: screen.height - (retina ? 74 : 37), width: retina ? 3024 : 1512, height: retina ? 74 : 37), styleMask: .borderless, backing: .buffered, defer: false)
         w.isOpaque = false; w.backgroundColor = .clear; w.hasShadow = false
         w.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue - 1)
         if p[2] != "empty" { w.contentView = NSHostingView(rootView: OverlayView(weatherManager: weather, settings: settings)) }
